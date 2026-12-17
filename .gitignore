@@ -1,0 +1,29 @@
+# Environments & secrets
+.venv/
+.env
+.env.*
+.local.env
+
+# Python build & caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+dist/
+build/
+*.egg-info/
+.DS_Store
+
+# Local scratch / planning notes
+idea-handoff.md
+chatgpt-validation.md
+
+# Ignore intermediate pilot/dev runs; track only canonical n=150 held-out artifacts
+results/*
+!results/heldout_vyapti_40.json
+!results/heldout_sat_30.json
+!results/heldout_conflicts_30_v2.json
+!results/heldout_scifact_30.json
+!results/heldout_panini_20.json

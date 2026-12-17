@@ -1,0 +1,252 @@
+"""Comprehensive unit tests for Mimamsa conflict resolution (Gunapradhana, Jaimini, Syadvada)."""
+
+from __future__ import annotations
+
+import pytest
+
+from tarka.schemas.epistemic import (
+    DeonticModality,
+    JaiminiTier,
+    PramanaType,
+    Premise,
+    SyadvadaScope,
+    VerdictState,
+)
+from tarka.solvers.abstention import decide_verdict
+from tarka.solvers.mimamsa import (
+    CANONICAL_JAIMINI_ORDER,
+    ResolutionMechanism,
+    get_shuffled_tier_order,
+    kendall_tau_vs_canonical,
+    resolve_mimamsa_conflicts,
+    resolve_western_canons,
+)
+from tarka.solvers.nyaya_z3 import verify_nyaya_z3
+
+
+def _rule(
+    rid: str,
+    predicate: str,
+    polarity: bool,
+    *,
+    tier: JaiminiTier = JaiminiTier.SHRUTI_EXPLICIT,
+    domain: str = "agent_policy",
+    conditions: frozenset[str] = frozenset(),
+    temporal_epoch: int | None = None,
+    modality: DeonticModality = DeonticModality.OBLIGATORY,
+    source_id: str = "sys",
+) -> Premise:
+    return Premise(
+        id=rid,
+        predicate=predicate,
+        polarity=polarity,
+        pramana=PramanaType.SHABDA_AXIOM,
+        jaimini_tier=tier,
+        scope=SyadvadaScope(
+            domain=domain,
+            conditions=conditions,
+            temporal_epoch=temporal_epoch,
+        ),
+        verbatim_quote=f"rule {rid}",
+        source_id=source_id,
+        modality=modality,
+    )
+
+
+def test_gunapradhana_specificity_override_no_contradiction() -> None:
+    general = _rule(
+        "r_general",
+        "allow_shell_exec",
+        False,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        conditions=frozenset({"production"}),
+        modality=DeonticModality.FORBIDDEN,
+    )
+    specific = _rule(
+        "r_specific",
+        "allow_shell_exec",
+        True,
+        tier=JaiminiTier.VAKYA_SYNTAX,
+        conditions=frozenset({"production", "breakglass_approved"}),
+        modality=DeonticModality.PERMITTED,
+    )
+    query_scope = SyadvadaScope(
+        domain="agent_policy",
+        conditions=frozenset({"production", "breakglass_approved"}),
+    )
+
+    res = resolve_mimamsa_conflicts([general, specific], query_scope=query_scope)
+    assert res.has_conditional_conflict is False
+    assert res.overridden_premise_ids == {"r_general"}
+    assert [p.id for p in res.resolved_premises] == ["r_specific"]
+    assert res.overrides[0].mechanism == ResolutionMechanism.GUNAPRADHANA_SPECIFICITY.value
+    assert [t.mechanism for t in res.telemetry] == [ResolutionMechanism.GUNAPRADHANA_SPECIFICITY]
+
+    # End-to-end with Z3: specific override cleanly proves target without conflict
+    z3_res = verify_nyaya_z3(res.resolved_premises, [], ("allow_shell_exec", True), query_scope=query_scope)
+    assert z3_res.entails_target is True
+    assert decide_verdict(nyaya_result=z3_res, mimamsa_result=res).verdict == VerdictState.SUPPORTED
+
+
+def test_jaimini_header_vs_body_conflict_shruti_beats_samakhya() -> None:
+    header_label = _rule(
+        "r_header",
+        "allow_delete",
+        True,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+    )
+    explicit_body = _rule(
+        "r_body",
+        "allow_delete",
+        False,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="tool_body",
+    )
+
+    res = resolve_mimamsa_conflicts([header_label, explicit_body])
+    assert res.has_conditional_conflict is False
+    assert res.overridden_premise_ids == {"r_header"}
+    assert [p.id for p in res.resolved_premises] == ["r_body"]
+    assert res.overrides[0].mechanism == ResolutionMechanism.JAIMINI_TIER.value
+    assert [t.mechanism for t in res.telemetry] == [ResolutionMechanism.JAIMINI_TIER]
+
+    # End-to-end: body forbids delete, so claim allow_delete=True is REFUTED
+    z3_res = verify_nyaya_z3(res.resolved_premises, [], ("allow_delete", True))
+    assert decide_verdict(nyaya_result=z3_res, mimamsa_result=res).verdict == VerdictState.REFUTED
+
+
+def test_all_jaimini_tier_adjacent_precedences() -> None:
+    tiers = list(CANONICAL_JAIMINI_ORDER)
+    for idx in range(len(tiers) - 1):
+        higher = _rule("r_high", "p", True, tier=tiers[idx])
+        lower = _rule("r_low", "p", False, tier=tiers[idx + 1])
+        res = resolve_mimamsa_conflicts([lower, higher])
+        assert res.has_conditional_conflict is False
+        assert [p.id for p in res.resolved_premises] == ["r_high"]
+        assert res.overridden_premise_ids == {"r_low"}
+
+
+def test_shuffled_placebo_tier_order_changes_header_vs_body_result() -> None:
+    header_label = _rule("r_header", "allow_delete", True, tier=JaiminiTier.SAMAKHYA_TITLE_LABEL)
+    explicit_body = _rule("r_body", "allow_delete", False, tier=JaiminiTier.SHRUTI_EXPLICIT)
+
+    reversed_order = list(reversed(CANONICAL_JAIMINI_ORDER))
+    res = resolve_mimamsa_conflicts(
+        [header_label, explicit_body],
+        custom_tier_order=reversed_order,
+    )
+    assert res.has_conditional_conflict is False
+    assert [p.id for p in res.resolved_premises] == ["r_header"]
+    assert res.overridden_premise_ids == {"r_body"}
+
+    # Deterministic seeded shuffle helper strictly inverts SAMAKHYA above SHRUTI with tau <= 0
+    shuffled = get_shuffled_tier_order(seed=42)
+    assert tuple(shuffled) != CANONICAL_JAIMINI_ORDER
+    assert set(shuffled) == set(CANONICAL_JAIMINI_ORDER)
+    assert shuffled.index(JaiminiTier.SAMAKHYA_TITLE_LABEL) < shuffled.index(
+        JaiminiTier.SHRUTI_EXPLICIT
+    )
+    assert kendall_tau_vs_canonical(shuffled) <= 0.0
+    res_shuffled = resolve_mimamsa_conflicts([header_label, explicit_body], custom_tier_order=shuffled)
+    assert [p.id for p in res_shuffled.resolved_premises] == ["r_header"]
+
+    with pytest.raises(ValueError):
+        resolve_mimamsa_conflicts([header_label], custom_tier_order=[JaiminiTier.SHRUTI_EXPLICIT])
+
+
+def test_syadvada_disjoint_valid_scopes_yields_conditional_conflict() -> None:
+    adult_rule = _rule(
+        "r_adult",
+        "drug_safe",
+        True,
+        domain="medicine",
+        conditions=frozenset({"adult_cohort"}),
+        source_id="study_a",
+    )
+    pediatric_rule = _rule(
+        "r_pediatric",
+        "drug_safe",
+        False,
+        domain="medicine",
+        conditions=frozenset({"pediatric_cohort"}),
+        source_id="study_b",
+    )
+
+    res = resolve_mimamsa_conflicts([adult_rule, pediatric_rule], query_scope=None)
+    assert res.has_conditional_conflict is True
+    assert res.status == VerdictState.CONDITIONAL_CONFLICT
+    assert len(res.conflicts) == 1
+    cluster = res.conflicts[0]
+    assert cluster.predicate == "drug_safe"
+    assert cluster.reason == "disjoint_valid_scopes"
+    assert {a.premise_id for a in cluster.attributions} == {"r_adult", "r_pediatric"}
+    assert [t.mechanism for t in res.telemetry] == [ResolutionMechanism.SYADVADA_DISJOINT_SCOPE]
+
+    decision = decide_verdict(mimamsa_result=res, target_predicate="drug_safe")
+    assert decision.verdict == VerdictState.CONDITIONAL_CONFLICT
+
+
+def test_equal_specificity_and_tier_tie_yields_conditional_conflict() -> None:
+    tool_a = _rule(
+        "r_tool_a",
+        "encrypt_payload",
+        True,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="tool_a",
+    )
+    tool_b = _rule(
+        "r_tool_b",
+        "encrypt_payload",
+        False,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="tool_b",
+    )
+
+    res = resolve_mimamsa_conflicts([tool_a, tool_b])
+    assert res.has_conditional_conflict is True
+    assert res.status == VerdictState.CONDITIONAL_CONFLICT
+    assert res.conflicts[0].reason == "specificity_and_tier_tie"
+    assert len(res.conflicts[0].attributions) == 2
+    assert [t.mechanism for t in res.telemetry] == [ResolutionMechanism.EQUAL_TIER_TIE]
+
+    decision = decide_verdict(mimamsa_result=res, target_predicate="encrypt_payload")
+    assert decision.verdict == VerdictState.CONDITIONAL_CONFLICT
+
+
+def test_western_canons_lex_specialis_lex_posterior_vs_jaimini() -> None:
+    # Western canons resolve lex posterior (2026 > 2024)
+    old_rule = _rule("r_2024", "require_mfa", False, temporal_epoch=2024)
+    new_rule = _rule("r_2026", "require_mfa", True, temporal_epoch=2026)
+    res_post = resolve_western_canons([old_rule, new_rule])
+    assert res_post.has_conditional_conflict is False
+    assert [p.id for p in res_post.resolved_premises] == ["r_2026"]
+
+    # Western canons CANNOT resolve same-epoch header vs body (ignores JaiminiTier)
+    header = _rule("r_hdr", "allow_delete", True, tier=JaiminiTier.SAMAKHYA_TITLE_LABEL, temporal_epoch=2025)
+    body = _rule("r_bdy", "allow_delete", False, tier=JaiminiTier.SHRUTI_EXPLICIT, temporal_epoch=2025)
+    res_western = resolve_western_canons([header, body])
+    assert res_western.has_conditional_conflict is True
+    assert res_western.conflicts[0].reason == "western_canon_tie"
+
+    # Canonical Mimamsa resolves it cleanly via SHRUTI > SAMAKHYA
+    res_mimamsa = resolve_mimamsa_conflicts([header, body])
+    assert res_mimamsa.has_conditional_conflict is False
+    assert [p.id for p in res_mimamsa.resolved_premises] == ["r_bdy"]
+
+
+def test_non_conflicting_premises_survive_different_domain_tags() -> None:
+    # Supporting telemetry facts should NOT be dropped when query_scope has a different domain
+    p_tel = _rule("p_tel", "audit_on", True, domain="telemetry")
+    p_spec_a = _rule("p_eu", "allow_export", False, domain="eu_law")
+    p_spec_b = _rule("p_us", "allow_export", True, domain="us_law")
+
+    res = resolve_mimamsa_conflicts(
+        [p_tel, p_spec_a, p_spec_b],
+        query_scope=SyadvadaScope(domain="eu_law"),
+    )
+    ids = {p.id for p in res.resolved_premises}
+    assert "p_tel" in ids
+    assert "p_eu" in ids
+    assert "p_us" not in ids
+    assert res.has_conditional_conflict is False

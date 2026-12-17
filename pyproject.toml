@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tarka"
+version = "0.2.0"
+description = "Zero-training neuro-symbolic verification and normative conflict-resolution framework inspired by Navya-Nyaya, Mimamsa, Jaina Syadvada/Catuskoti, and Panini's Ashtadhyayi."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Mrutunjay Kinagi" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "z3-solver>=4.13",
+    "datasets>=2.20",
+    "google-genai>=1.0",
+    "httpx>=0.27",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "rich>=13.7",
+    "typer>=0.12",
+    "vidyut>=0.4",
+    "mcp[cli]>=1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "mypy>=1.10",
+    "ruff>=0.5",
+]
+
+[project.urls]
+Homepage = "https://github.com/mrutunjay-kinagi/tarka"
+Repository = "https://github.com/mrutunjay-kinagi/tarka"
+
+[project.scripts]
+tarka = "tarka.eval.cli:app"
+tarka-mcp = "tarka.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tarka"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["z3.*", "datasets.*", "pyarrow.*", "sklearn.*", "google.*", "mcp.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["vidyut.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
