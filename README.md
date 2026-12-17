@@ -20,6 +20,17 @@ Modern LLM pipelines fail in four recurring, structural ways: (1) asserting clai
 | **3. Jaina Syādvāda & Catuṣkoṭi** *(Paraconsistent & Contextual Truth)* | Rooted in Jaina *Anekāntavāda* / *Syādvāda* (Umāsvāti's *Tattvārthasūtra*, Siddhasena Divākara, Malliṣeṇa's *Syādvādamañjarī*) alongside classical Indian four-valued *Catuṣkoṭi* logic. | Truth is always **scope-indexed** (*syāt* = "from a specified standpoint/condition"). Competing claims holding under disjoint conditions or tied authority must not be collapsed into a hallucinated binary verdict. | [`SyadvadaScope`](src/tarka/schemas/epistemic.py) scopes every premise by `(domain, conditions, temporal_epoch)`; [`mimamsa.py`](src/tarka/solvers/mimamsa.py) and [`abstention.py`](src/tarka/solvers/abstention.py) preserve irreconcilable or disjoint-scope clashes as `CONDITIONAL_CONFLICT` with explicit attributions, or abstain via `INSUFFICIENT_ABSTAIN`. |
 | **4. Pāṇini's Aṣṭādhyāyī** *(Algorithmic Two-Pass State Machine)* | Composed by Pāṇini (~5th–4th c. BCE) as ~4,000 algebraic *sūtras* forming the earliest known generative formal grammar and string-rewriting system. | ***Anuvṛtti*** (inherited context across rule scopes), ***Utsarga–Apavāda*** (specific exception blocking general rule), and the **two-pass architecture**: mutually visible *Sapādasaptādhyāyī* (1.1–8.1) followed strictly by linear *Tripādī* (8.2–8.4) with one-way ***asiddha*** visibility masking (8.2.1: later mutations are invisible to earlier rules). | [`panini_verifier.py`](src/tarka/solvers/panini_verifier.py) deterministically executes Pass 1 (`PHASE_1` longest-LHS specificity) then Pass 2 (`PHASE_2_LINEAR` ascending `order_index` with *asiddha* masking), catching out-of-order rules and phase-leak hallucinations; [`panini_statebench.py`](src/tarka/benchmarks/panini_statebench.py) generates bijectively de-lexicalized benchmarks from `vidyut`. |
 
+### Primary Canonical Sources & Formal References
+
+Every deterministic mechanism in `tarka` traces to a specific classical locus, modern formal-logic bridge, and machine-readable primary archive:
+
+| Pillar & Code Construct | Canonical Sanskrit Primary Loci | Modern Formal Bridge | Machine-Readable & Digital Archives |
+|---|---|---|---|
+| **Navya-Nyāya**<br>`PramanaType`, `pratyaksha_check.py`, `UniversalWarrant`, `nyaya_z3.py`, `HetvabhasaFlag` | **Gautama, *Nyāya Sūtras***: **1.1.3–1.1.8** (4 *Pramāṇas*: *Pratyakṣa*, *Anumāna*, *Upamāna*, *Śabda*), **1.1.32–39** (*Pañca-Avayava* 5-member proof), **1.1.40** (*Tarka* counterfactual *reductio*), **1.2.4–9** (5 *Hetvābhāsa* fallacies).<br>**Gaṅgeśa Upādhyāya, *Tattvacintāmaṇi*** (14th c. CE, *Anumānakhaṇḍa*): formalization of *Vyāpti* (universal concomitance), *Upādhi* / *Savyabhicāra*, and *Hetvābhāsa*. | B. K. Matilal (*Logic, Language, and Reality*, 1985); J. Ganeri (*Philosophy in Classical India*, 2001; *Identity as Reasoned Choice*, 2012); Sharath Sathish (*Pramana*, [`arXiv:2604.04937`](https://arxiv.org/abs/2604.04937)). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Digital Corpus of Sanskrit (DCS)](http://www.sanskrit-linguistics.org/dcs/), [Muktabodha Digital Library](https://muktabodha.org/) |
+| **Pūrva Mīmāṃsā**<br>`JaiminiTier`, `mimamsa.py` (`GUNAPRADHANA_SPECIFICITY`, `JAIMINI_TIER`) | **Jaimini, *Mīmāṃsā Sūtras***: **Adhyāya 3, Pāda 3, Sūtra 14** (canonical 6-tier precedence: *Śruti > Liṅga > Vākya > Prakaraṇa > Sthāna > Samākhyā*); **Adhyāya 6 & Adhyāya 10** (*Bādha* sublation & *Guṇapradhāna* / *Utsarga–Apavāda* specificity overrides); **Adhyāya 12** (*Vikalpa* option handling). Commentaries: **Śabara's *Śābarabhāṣya*** & **Kumārila Bhaṭṭa's *Tantravārttika***. | A. Ciabattoni, E. Freschi, F. A. Genco & B. Lellmann (TU Wien Mīmāṃsā Deontic Logic, TABLEAUX 2015); Anna University ([`arXiv:2510.17691`](https://arxiv.org/abs/2510.17691)). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Muktabodha Digital Library](https://muktabodha.org/), [Vedic Heritage Portal](https://vedicheritage.gov.in/) |
+| **Jaina Syādvāda & Catuṣkoṭi**<br>`SyadvadaScope`, `VerdictState`, `abstention.py` (`CONDITIONAL_CONFLICT`, `INSUFFICIENT_ABSTAIN`) | **Umāsvāti, *Tattvārthasūtra*** (**1.6**, **5.30**); **Siddhasena Divākara, *Nyāyāvatāra***; **Malliṣeṇa, *Syādvādamañjarī*** (7-fold conditional predication *Saptabhaṅgī* / *Syādvāda*); **Nāgārjuna, *Mūlamadhyamakakārikā*** (**1.1**, **18.8**) on four-valued *Catuṣkoṭi*. | Graham Priest (*Jaina Logic: A Contemporary Perspective*, *History and Philosophy of Logic* 29(3), 2008). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Digital Corpus of Sanskrit (DCS)](http://www.sanskrit-linguistics.org/dcs/), [Muktabodha Digital Library](https://muktabodha.org/) |
+| **Pāṇini's Aṣṭādhyāyī**<br>`PaniniPhase`, `PaniniRuleSpec`, `panini_verifier.py`, `panini_statebench.py` | **Pāṇini, *Aṣṭādhyāyī***: **1.1.11–1.4** (technical definitions & *Anuvṛtti* scope inheritance); **1.4.2** (*Vipratiṣedhe paraṃ kāryam* conflict precedence); **6.4.22** (*Asiddhavad atrābhāt*); **8.2.1** (*Pūrvatrāsiddham* — defining the two-pass boundary between *Sapādasaptādhyāyī* [1.1–8.1] and linear *Tripādī* [8.2–8.4]). | Raghav V. K. (`panini-neuro-symbolic-ai`, v0.10 proof-carrying abstention); Ambuda [`vidyut-prakriya`](https://github.com/ambuda-org/vidyut). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Digital Corpus of Sanskrit (DCS)](http://www.sanskrit-linguistics.org/dcs/), [Muktabodha Digital Library](https://muktabodha.org/), [Vedic Heritage Portal](https://vedicheritage.gov.in/), [`vidyut-prakriya`](https://github.com/ambuda-org/vidyut) |
+
 ---
 
 ## Architecture Overview
@@ -231,4 +242,21 @@ paper/
 ├── main.tex                      # ACL/NeurIPS-style LaTeX preprint
 └── PAPER.md                      # Readable Markdown mirror
 tests/                            # 41 deterministic unit, solver, Panini, SDK, and MCP tests
+```
+
+---
+
+## Citation
+
+If you use `tarka`, `Mimamsa-ConflictBench`, `Panini-StateBench`, or the `tarka-mcp` server in your research or engineering work, please cite:
+
+```bibtex
+@software{kinagi2026tarka,
+  author       = {Kinagi, Mrutunjay},
+  title        = {Tarka: Zero-Training Neuro-Symbolic Verification and Normative Conflict Resolution via Navya-Ny\={a}ya, M\={i}m\={a}\d{m}s\={a}, Sy\={a}dv\={a}da, and P\={a}\d{n}ini},
+  year         = {2026},
+  version      = {0.2.0},
+  license      = {Apache-2.0},
+  url          = {https://github.com/mrutunjay-kinagi/tarka}
+}
 ```

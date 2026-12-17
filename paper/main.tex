@@ -43,11 +43,37 @@ Modern LLM-powered retrieval-augmented generation (RAG) and autonomous agent pip
 
 Classical Indian analytical traditions developed formal, rule-governed architectures explicitly targeting these four problems centuries before modern software engineering:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Navya-Ny\={a}ya}~\cite{matilal1985logic} (originating in Gautama's \emph{Ny\={a}ya S\={u}tras}, $\sim$500~BCE, and systematized by Ga\.{n}ge\'{s}a Up\={a}dhy\={a}ya's \emph{Tattvacint\={a}ma\d{n}i}, 14th~c.~CE) formalizes epistemic warrant (\emph{Pram\={a}\d{n}a}), universal concomitance (\emph{Vy\={a}pti}: $\forall x.\, (H(x) \land C(x)) \Rightarrow S(x)$), counterfactual reductio (\emph{Tarka}), and a five-fold taxonomy of formal inference fallacies (\emph{Hetv\={a}bh\={a}sa}).
-  \item \textbf{P\={u}rva M\={i}m\={a}\d{m}s\={a}} (founded by Jaimini's \emph{M\={i}m\={a}\d{m}s\={a} S\={u}tras}, $\sim$300--200~BCE, and developed by \'{S}abara and Kum\={a}rila Bha\d{t}\d{t}a) defines a strict 6-tier hermeneutic precedence hierarchy (\emph{M\={i}m\={a}\d{m}s\={a} S\={u}tra} 3.3.14)—\emph{\'{S}ruti} (explicit operative text) $>$ \emph{Li\.{n}ga} (functional capability) $>$ \emph{V\={a}kya} (syntactic clause) $>$ \emph{Prakara\d{n}a} (surrounding context) $>$ \emph{Sth\={a}na} (positional default) $>$ \emph{Sam\={a}khy\={a}} (section title/label)—together with \emph{Gu\d{n}apradh\={a}na} specificity overrides for resolving normative conflicts without arbitrary tie-breaking.
-  \item \textbf{Jaina Sy\={a}dv\={a}da and Catu\d{s}ko\d{t}i}~\cite{priest2008jaina} (Um\={a}sv\={a}ti, Siddhasena Div\={a}kara, Malli\d{s}e\d{n}a) provide scope-indexed, paraconsistent truth values that explicitly preserve irreconcilable or disjoint-scope conflicts (\texttt{CONDITIONAL\_CONFLICT}) and calibrated abstention (\texttt{INSUFFICIENT\_ABSTAIN}) instead of forcing false binary consensus.
-  \item \textbf{P\={a}\d{n}ini's A\d{s}\d{t}\={a}dhy\={a}y\={i}} ($\sim$5th--4th~c.~BCE) encodes an algorithmic two-pass string-rewriting machine combining \emph{Anuv\d{r}tti} (inherited scope), \emph{Utsarga--Apav\={a}da} (exception blocking), and a strict boundary between mutually visible \emph{Sap\={a}dasapt\={a}dhy\={a}y\={i}} rules (1.1--8.1) and linearly ordered \emph{Trip\={a}d\={i}} rules (8.2--8.4) governed by \emph{asiddha} one-way visibility masking (8.2.1).
+  \item \textbf{Navya-Ny\={a}ya}~\cite{gautama_ns,matilal1985logic,ganeri2001philosophy} (Gautama's \emph{Ny\={a}ya S\={u}tras} 1.1.3--1.1.8, 1.1.32--39, 1.1.40, 1.2.4--9; systematized in Ga\.{n}ge\'{s}a Up\={a}dhy\={a}ya's 14th~c.~CE \emph{Tattvacint\={a}ma\d{n}i}, \emph{Anum\={a}nakha\d{n}\d{d}a}) formalizes epistemic warrant (\emph{Pram\={a}\d{n}a}), universal concomitance (\emph{Vy\={a}pti}: $\forall x.\, (H(x) \land C(x)) \Rightarrow S(x)$), counterfactual reductio (\emph{Tarka}), \emph{Up\={a}dhi} defeaters, and all five inference fallacies (\emph{Hetv\={a}bh\={a}sa}).
+  \item \textbf{P\={u}rva M\={i}m\={a}\d{m}s\={a}}~\cite{jaimini_ms,ciabattoni2015mimamsa} (Jaimini's \emph{M\={i}m\={a}\d{m}s\={a} S\={u}tras} 3.3.14, Adhy\={a}yas~6, 10, and~12; commentated in \'{S}abara's \emph{\'{S}\={a}barabh\={a}\d{s}ya} and Kum\={a}rila Bha\d{t}\d{t}a's \emph{Tantrav\={a}rttika}) defines a strict 6-tier hermeneutic precedence hierarchy (\emph{\'{S}ruti} $>$ \emph{Li\.{n}ga} $>$ \emph{V\={a}kya} $>$ \emph{Prakara\d{n}a} $>$ \emph{Sth\={a}na} $>$ \emph{Sam\={a}khy\={a}}), \emph{B\={a}dha} sublation and \emph{Gu\d{n}apradh\={a}na} specificity overrides, and \emph{Vikalpa} option handling.
+  \item \textbf{Jaina Sy\={a}dv\={a}da and Catu\d{s}ko\d{t}i}~\cite{umasvati_ts,priest2008jaina} (Um\={a}sv\={a}ti's \emph{Tattv\={a}rthas\={u}tra} 1.6, 5.30; Siddhasena Div\={a}kara's \emph{Ny\={a}y\={a}vat\={a}ra}; Malli\d{s}e\d{n}a's \emph{Sy\={a}dv\={a}dama\~{n}jar\={i}}; and N\={a}g\={a}rjuna's \emph{M\={u}lamadhyamakak\={a}rik\={a}} 1.1, 18.8) provide scope-indexed paraconsistent truth values (\emph{Saptabha\.{n}g\={i}}/\emph{Catu\d{s}ko\d{t}i}) that explicitly preserve disjoint-scope conflicts (\texttt{CONDITIONAL\_CONFLICT}) and calibrated abstention (\texttt{INSUFFICIENT\_ABSTAIN}).
+  \item \textbf{P\={a}\d{n}ini's A\d{s}\d{t}\={a}dhy\={a}y\={i}}~\cite{panini_ast,vidyut2024} (1.1.11--1.4 technical definitions and \emph{Anuv\d{r}tti} scope inheritance; 1.4.2 \emph{Viprati\d{s}edhe para\d{m} k\={a}ryam}; 6.4.22 \emph{Asiddhavad atr\={a}bh\={a}t}; 8.2.1 \emph{P\={u}rvatr\={a}siddham}) encodes an algorithmic two-pass string-rewriting machine separating mutually visible \emph{Sap\={a}dasapt\={a}dhy\={a}y\={i}} rules (1.1--8.1) from linearly ordered \emph{Trip\={a}d\={i}} rules (8.2--8.4) governed by one-way \emph{asiddha} visibility masking.
 \end{itemize}
+Table~\ref{tab:canonical} maps each canonical Sanskrit locus and machine-readable archive (GRETIL, Digital Corpus of Sanskrit, Muktabodha Digital Library, Vedic Heritage Portal, and \texttt{vidyut-prakriya}) directly to its deterministic code module in \textsc{Tarka}.
+
+\begin{table*}[t]
+\centering
+\caption{Canonical Sanskrit primary sources, modern formal bridges, digital archives, and exact deterministic modules in \textsc{Tarka}.}
+\label{tab:canonical}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Classical Pillar} & \textbf{Canonical Primary Loci} & \textbf{Modern Bridge \& Archives} & \textbf{Deterministic Module in \texttt{tarka}} \\
+\midrule
+Navya-Ny\={a}ya & Gautama, \emph{Ny\={a}ya S\={u}tras} 1.1.3--8, 1.1.32--40, 1.2.4--9; & Matilal (1985), Ganeri (2001/2012), & \texttt{pratyaksha\_check.py}, \texttt{nyaya\_z3.py} \\
+ & Ga\.{n}ge\'{s}a, \emph{Tattvacint\={a}ma\d{n}i} (\emph{Anum\={a}nakha\d{n}\d{d}a}) & Sathish (2026); GRETIL, DCS, Muktabodha & (\emph{Pram\={a}\d{n}a}, \emph{Vy\={a}pti}, \emph{Tarka}, 5 \emph{Hetv\={a}bh\={a}sa}) \\
+\midrule
+P\={u}rva M\={i}m\={a}\d{m}s\={a} & Jaimini, \emph{M\={i}m\={a}\d{m}s\={a} S\={u}tras} 3.3.14, Adhy.\ 6, 10, 12; & Ciabattoni et al.\ (2015), Anna Univ.\ (2025); & \texttt{mimamsa.py} (\texttt{JaiminiTier}, \\
+ & \'{S}abara (\emph{\'{S}\={a}barabh\={a}\d{s}ya}), Kum\={a}rila (\emph{Tantrav\={a}rttika}) & GRETIL, Muktabodha, Vedic Heritage Portal & \texttt{GUNAPRADHANA}, \texttt{JAIMINI\_TIER}) \\
+\midrule
+Jaina Sy\={a}dv\={a}da / & Um\={a}sv\={a}ti, \emph{Tattv\={a}rthas\={u}tra} 1.6, 5.30; Siddhasena; & Priest (2008); & \texttt{SyadvadaScope}, \texttt{abstention.py} \\
+Catu\d{s}ko\d{t}i & Malli\d{s}e\d{n}a (\emph{Sy\={a}dv\={a}dama\~{n}jar\={i}}); N\={a}g\={a}rjuna (\emph{MMK} 1.1, 18.8) & GRETIL, DCS, Muktabodha & (4-state \texttt{VerdictState}) \\
+\midrule
+P\={a}\d{n}ini's & P\={a}\d{n}ini, \emph{A\d{s}\d{t}\={a}dhy\={a}y\={i}} 1.1.11--1.4, 1.4.2, & Raghav (2025), Ambuda \texttt{vidyut-prakriya}; & \texttt{panini\_verifier.py}, \\
+A\d{s}\d{t}\={a}dhy\={a}y\={i} & 6.4.22 (\emph{Asiddhavad}), 8.2.1 (\emph{P\={u}rvatr\={a}siddham}) & GRETIL, DCS, Muktabodha, Vedic Heritage & \texttt{panini\_statebench.py} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
 
 A central methodological hazard in applying classical philosophies to AI is \emph{cosmetic renaming}: wrapping standard chain-of-thought prompts in Sanskrit terminology without altering underlying computation. We enforce a strict architectural invariant in \textsc{Tarka}: \textbf{every classical construct executes a deterministic Python or Z3 SMT operation that measurably alters system output relative to non-IKS controls.} Rather than fine-tuning weights on small markdown corpora, we deploy these formalisms as \emph{zero-training inference-time verification middleware}—available via CLI, a typed Python SDK (\texttt{TarkaVerifier}), and an MCP stdio agent firewall (\texttt{tarka-mcp}).
 
@@ -64,7 +90,7 @@ Our contributions are fivefold:
 \section{Related Work and Prior-Art Audit}
 % ============================================================================
 \paragraph{Navya-Ny\={a}ya LLM Reasoning (\textsc{Pramana}).}
-Sathish~\cite{sathish2026pramana} fine-tuned Llama-3.2-3B and DeepSeek-R1-Distill-Llama-8B on 55 examples of 6-phase Navya-Ny\={a}ya markdown traces (\emph{Sa\d{m}\'{s}aya} $\to$ \emph{Pram\={a}\d{n}a} $\to$ \emph{Pa\~{n}ca-Avayava} $\to$ \emph{Tarka} $\to$ \emph{Hetv\={a}bh\={a}sa} $\to$ \emph{Nir\d{n}aya}). Auditing \textsc{Pramana} reveals four structural bottlenecks: (i)~a 40\% markdown format-adherence ceiling; (ii)~a \texttt{max\_new\_tokens=256} truncation artifact on $\sim$3,200-token traces causing base and tuned 8B models to tie at 40\%; (iii)~0.0\% accuracy on Boolean SAT and 0.0\% on Transitive Reasoning (Table~17 of~\cite{sathish2026pramana}); and (iv)~an unapplied Tier-4 Z3 solver, leaving fallacy checks to unverified LLM self-reports. \textsc{Tarka} eliminates all four bottlenecks via grammar-constrained JSON schemas (100\% parse adherence across 710 live calls) and mandatory external Z3 verification.
+Sharath Sathish~\cite{sathish2026pramana} fine-tuned Llama-3.2-3B and DeepSeek-R1-Distill-Llama-8B on 55 examples of 6-phase Navya-Ny\={a}ya markdown traces (\emph{Sa\d{m}\'{s}aya} $\to$ \emph{Pram\={a}\d{n}a} $\to$ \emph{Pa\~{n}ca-Avayava} $\to$ \emph{Tarka} $\to$ \emph{Hetv\={a}bh\={a}sa} $\to$ \emph{Nir\d{n}aya}). Auditing \textsc{Pramana} reveals four structural bottlenecks: (i)~a 40\% markdown format-adherence ceiling; (ii)~a \texttt{max\_new\_tokens=256} truncation artifact on $\sim$3,200-token traces causing base and tuned 8B models to tie at 40\%; (iii)~0.0\% accuracy on Boolean SAT and 0.0\% on Transitive Reasoning (Table~17 of~\cite{sathish2026pramana}); and (iv)~an unapplied Tier-4 Z3 solver, leaving fallacy checks to unverified LLM self-reports. \textsc{Tarka} eliminates all four bottlenecks via grammar-constrained JSON schemas (100\% parse adherence across 710 live calls) and mandatory external Z3 verification.
 
 \paragraph{Proof-Carrying Neuro-Symbolic Abstention.}
 The \texttt{panini-neuro-symbolic-ai} project~\cite{raghav2025panini} demonstrates on Sanskrit vowel-\emph{sandhi} that combining typed symbolic candidate generation, neural ranking, and calibrated abstention yields 99.4\%--99.5\% precision at $\ge 0.95$ confidence across 76\%--79\% coverage. \textsc{Tarka} generalizes this proof-carrying abstention paradigm to general logical verification, scientific claim checking, agent policy arbitration, and de-lexicalized P\={a}\d{n}inian state transitions, achieving 89.5\%--100.0\% precision at $\ge 0.95$ confidence across held-out suites.
@@ -131,9 +157,9 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance across Suites~1--4 ($n=1
 
 \begin{table*}[t]
 \centering
-\small
 \caption{Pooled 5-arm untouched held-out evaluation across Suites~1--4 ($n=130$, \texttt{gemini-3.5-flash-lite}, 650 live calls, 100\% schema adherence). Best value per column in \textbf{bold}.}
 \label{tab:pooled}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrr}
 \toprule
 \textbf{Arm} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{ProbeGap} & \textbf{ConfF1} & \textbf{Unsup} & \textbf{ECE} & \textbf{Brier} & \textbf{P@0.95 (Cov)} & \textbf{Tok} \\
@@ -144,14 +170,15 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance across Suites~1--4 ($n=1
 \texttt{arm4\_placebo\_shuffled} & 0.723 & 0.588 & +0.234 & 0.167 & \textbf{0.000} & 0.300 & 0.298 & 0.705 (68\%) & 1,585 \\
 \texttt{arm5\_tarka} & \textbf{0.831} & \textbf{0.778} & \textbf{+0.098} & 0.625 & \textbf{0.000} & \textbf{0.170} & \textbf{0.177} & \textbf{0.895 (66\%)} & 1,592 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \begin{table*}[t]
 \centering
-\small
 \caption{\texttt{Panini-StateBench} ($n=20$) and 3-arm pooled summary across all five untouched held-out suites ($n=150$, 710 live calls). On \texttt{panini}, \texttt{arm5\_tarka} achieves 18/18 (100\%) selective accuracy on asserted verdicts with 2 conservative \emph{Pratyak\d{s}a} abstentions.}
 \label{tab:panini}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrrrrrr}
 \toprule
 \textbf{Scope} & \textbf{Arm} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{ProbeGap} & \textbf{Unsup} & \textbf{ECE} & \textbf{Brier} & \textbf{P@0.95 (Cov)} & \textbf{Tok} \\
@@ -166,14 +193,15 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance across Suites~1--4 ($n=1
  & \texttt{arm2\_generic\_graph} & 0.747 & 0.698 & +0.239 & 0.027 & 0.231 & 0.222 & 0.838 (78\%) & 676 \\
  & \texttt{arm5\_tarka} & \textbf{0.840} & \textbf{0.784} & \textbf{+0.088} & \textbf{0.000} & \textbf{0.141} & \textbf{0.157} & \textbf{0.914 (69\%)} & 1,581 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \begin{table*}[t]
 \centering
-\scriptsize
 \caption{Per-suite untouched held-out results across \texttt{vyapti} ($n=40$), \texttt{sat} ($n=30$), hardened \texttt{conflicts} v2 ($n=30$), and blind \texttt{scifact} ($n=30$).}
 \label{tab:persuite}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrrrrrr}
 \toprule
 \textbf{Suite} & \textbf{Arm} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{ProbeGap} & \textbf{ConfF1} & \textbf{Unsup} & \textbf{ECE} & \textbf{P@0.95 (Cov)} & \textbf{Tok} \\
@@ -206,14 +234,15 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance across Suites~1--4 ($n=1
  & \texttt{arm4\_placebo\_shuffled} & 0.800 & 0.758 & +0.217 & -- & \textbf{0.000} & 0.251 & 0.875 (53\%) & 1,544 \\
  & \texttt{arm5\_tarka} & 0.867 & 0.854 & +0.235 & -- & \textbf{0.000} & 0.201 & \textbf{1.000 (57\%)} & 1,527 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \begin{table}[t]
 \centering
-\small
 \caption{Paired bootstrap 95\% confidence intervals ($\Delta = \texttt{arm5\_tarka} - \text{baseline}$). Bold entries exclude zero ($p < 0.05$).}
 \label{tab:bootstrap}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llrr}
 \toprule
 \textbf{Suite} & \textbf{Comparison} & \textbf{$\Delta$ Accuracy [95\% CI]} & \textbf{$\Delta$ Macro-F1 [95\% CI]} \\
@@ -242,14 +271,15 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance across Suites~1--4 ($n=1
  & \texttt{arm5 - arm1\_cot} & +0.047 [-0.033, +0.133] & +0.033 [-0.092, +0.163] \\
  & \texttt{arm5 - arm2\_generic\_graph} & \textbf{+0.093 [+0.007, +0.173]} & +0.086 [-0.034, +0.201] \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{table}[t]
 \centering
-\small
 \caption{Per-category accuracy breakdown on hardened \texttt{conflicts} v2 ($n=30$) and live arbitration telemetry.}
 \label{tab:conflicts_cat}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Arm} & \textbf{SAM vs SHR} & \textbf{LIN vs PRA} & \textbf{GUNA} & \textbf{EQ\_TIE} & \textbf{SYAD} & \textbf{KALA} \\
@@ -260,7 +290,8 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance across Suites~1--4 ($n=1
 \texttt{arm4\_placebo\_shuffled} & 2/6 & 0/6 & 4/6 & 0/6 & 1/3 & 2/3 \\
 \texttt{arm5\_tarka} & \textbf{6/6} & \textbf{6/6} & 4/6 & 4/6 & 1/3 & 1/3 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \paragraph{Key Findings.}
@@ -289,11 +320,36 @@ Symbol-table and per-block extraction averages 1,581 tokens vs.\ 572 for \texttt
 \paragraph{Multi-Turn Agent Firewall Evaluation.}
 Having packaged all four pillars into \texttt{TarkaVerifier} and \texttt{tarka-mcp}, a natural next milestone is evaluating \textsc{Tarka} online inside multi-turn autonomous agent tool trajectories against adaptive indirect prompt injection and evolving multi-document policy suites.
 
-\begin{thebibliography}{10}
+\begin{thebibliography}{15}
+\bibitem{gautama_ns}
+Gautama and Ga\.{n}ge\'{s}a Up\={a}dhy\={a}ya.
+\newblock \emph{Ny\={a}ya S\={u}tras} (1.1.3--1.1.8, 1.1.32--40, 1.2.4--9) and \emph{Tattvacint\={a}ma\d{n}i} (\emph{Anum\={a}nakha\d{n}\d{d}a}, 14th~c.~CE).
+\newblock Digital editions via GRETIL, Digital Corpus of Sanskrit (DCS), and Muktabodha Digital Library.
+
+\bibitem{jaimini_ms}
+Jaimini, \'{S}abara, and Kum\={a}rila Bha\d{t}\d{t}a.
+\newblock \emph{M\={i}m\={a}\d{m}s\={a} S\={u}tras} (3.3.14, Adhy\={a}yas~6, 10, 12), \emph{\'{S}\={a}barabh\={a}\d{s}ya}, and \emph{Tantrav\={a}rttika}.
+\newblock Digital editions via GRETIL, Muktabodha Digital Library, and Vedic Heritage Portal.
+
+\bibitem{umasvati_ts}
+Um\={a}sv\={a}ti, Siddhasena Div\={a}kara, Malli\d{s}e\d{n}a, and N\={a}g\={a}rjuna.
+\newblock \emph{Tattv\={a}rthas\={u}tra} (1.6, 5.30), \emph{Ny\={a}y\={a}vat\={a}ra}, \emph{Sy\={a}dv\={a}dama\~{n}jar\={i}}, and \emph{M\={u}lamadhyamakak\={a}rik\={a}} (1.1, 18.8).
+\newblock Digital editions via GRETIL, DCS, and Muktabodha Digital Library.
+
+\bibitem{panini_ast}
+P\={a}\d{n}ini.
+\newblock \emph{A\d{s}\d{t}\={a}dhy\={a}y\={i}} (1.1.11--1.4, 1.4.2, 6.4.22, 8.2.1).
+\newblock Machine-readable editions via GRETIL, Digital Corpus of Sanskrit (DCS), Muktabodha Digital Library, and Vedic Heritage Portal.
+
 \bibitem{sathish2026pramana}
-Sathish.
+Sharath Sathish.
 \newblock \emph{Pramana: Structured Navya-Ny\={a}ya Reasoning Traces for Large Language Models}.
 \newblock arXiv:2604.04937, 2026.
+
+\bibitem{ganeri2001philosophy}
+Jonardon Ganeri.
+\newblock \emph{Philosophy in Classical India: The Proper Work of Reason} (2001) and \emph{Identity as Reasoned Choice} (2012).
+\newblock Routledge / Continuum.
 
 \bibitem{raghav2025panini}
 Raghav V.\ K.
