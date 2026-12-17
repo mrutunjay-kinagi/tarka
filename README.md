@@ -4,6 +4,8 @@
 
 **Zero-training neuro-symbolic verification and normative conflict-resolution middleware grounded in four classical Indian formalisms (*Navya-Nyāya*, *Pūrva Mīmāṃsā*, *Jaina Syādvāda / Catuṣkoṭi*, and *Pāṇini's Aṣṭādhyāyī*).**
 
+> **Why *Tarka*?** In *Navya-Nyāya* (*Nyāya Sūtras* 1.1.40), ***Tarka*** (तर्क) denotes **counterfactual reasoning and logical cross-examination**—testing a claim by assuming its negation ($\neg p^\star$) and proving a contradiction against grounded premises. That refutation-by-contradiction discipline serves as the core deterministic verification engine across all four pillars in this repository.
+
 Every classical construct in `tarka` executes a deterministic Python or Z3 SMT operation that measurably changes system output relative to non-IKS baselines—zero model fine-tuning and zero cosmetic prompt renaming.
 
 📄 **Preprint:** [paper/Tarka_2026.pdf](paper/Tarka_2026.pdf) · [paper/PAPER.md](paper/PAPER.md) · [paper/main.tex](paper/main.tex)  

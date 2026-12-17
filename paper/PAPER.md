@@ -34,7 +34,7 @@ LLM-driven retrieval-augmented generation (RAG) and autonomous agent workflows e
 
 ### Classical Indian Foundations & Software Mapping
 
-To eliminate *cosmetic renaming* (wrapping vanilla prompts in Sanskrit prose without altering computation), **Tarka** enforces a strict architectural invariant: **every classical construct executes a deterministic Python or Z3 SMT operation that measurably alters system output relative to non-IKS controls.**
+In *Navya-Nyāya* (*Nyāya Sūtras* 1.1.40), ***Tarka*** (तर्क) denotes **counterfactual reasoning and logical cross-examination**—testing a claim by assuming its negation ($\neg p^\star$) and proving contradiction against grounded premises—which serves as the core deterministic verification engine across all four pillars of our framework. To eliminate *cosmetic renaming* (wrapping vanilla prompts in Sanskrit prose without altering computation), **Tarka** enforces a strict architectural invariant: **every classical construct executes a deterministic Python or Z3 SMT operation that measurably alters system output relative to non-IKS controls.**
 
 | Classical Tradition | Historical Lineage & Foundational Texts | Formal Mechanism | Deterministic Engine in `tarka` |
 |---|---|---|---|
