@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Test, Typecheck, Lint & Symbolic Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Run unit, SDK, and MCP tests
+        run: uv run pytest -q
+
+      - name: Run mypy type checker
+        run: uv run mypy src tests
+
+      - name: Run ruff linter
+        run: uv run ruff check src tests
+
+      - name: Run deterministic symbolic verification suite
+        run: uv run tarka test-symbolic

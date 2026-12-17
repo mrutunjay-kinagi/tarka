@@ -1,10 +1,12 @@
 # Tarka
 
+[![CI](https://github.com/mrutunjay-kinagi/tarka/actions/workflows/ci.yml/badge.svg)](https://github.com/mrutunjay-kinagi/tarka/actions/workflows/ci.yml)
+
 **Zero-training neuro-symbolic verification and normative conflict-resolution middleware grounded in four classical Indian formalisms (*Navya-Nyāya*, *Pūrva Mīmāṃsā*, *Jaina Syādvāda / Catuṣkoṭi*, and *Pāṇini's Aṣṭādhyāyī*).**
 
 Every classical construct in `tarka` executes a deterministic Python or Z3 SMT operation that measurably changes system output relative to non-IKS baselines—zero model fine-tuning and zero cosmetic prompt renaming.
 
-📄 **Preprint:** [`paper/PAPER.md`](paper/PAPER.md) · [`paper/main.tex`](paper/main.tex)  
+📄 **Preprint:** [paper/Tarka_2026.pdf](paper/Tarka_2026.pdf) · [paper/PAPER.md](paper/PAPER.md) · [paper/main.tex](paper/main.tex)  
 ⚖️ **License:** [Apache-2.0](LICENSE) · **Author:** Mrutunjay Kinagi · **Repo:** [`github.com/mrutunjay-kinagi/tarka`](https://github.com/mrutunjay-kinagi/tarka)
 
 ---
@@ -239,6 +241,7 @@ src/tarka/
     ├── metrics.py                # Macro-F1, ProbeGap, ConfF1, ECE, Brier, paired bootstrap CIs
     └── cli.py                    # Typer CLI (`tarka test-symbolic`, `tarka run-eval`)
 paper/
+├── Tarka_2026.pdf                # Compiled preprint PDF
 ├── main.tex                      # ACL/NeurIPS-style LaTeX preprint
 └── PAPER.md                      # Readable Markdown mirror
 tests/                            # 41 deterministic unit, solver, Panini, SDK, and MCP tests
