@@ -1,0 +1,28 @@
+{
+  "title": "Tarka: Zero-Training Neuro-Symbolic Middleware for Evidence Grounding, Policy Conflict Resolution and Rule-Execution Verification",
+  "version": "0.3.2",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Kinagi, Mrutunjay"
+    }
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/mrutunjay-kinagi/tarka",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "keywords": [
+    "neuro-symbolic AI",
+    "Z3 SMT",
+    "evidence grounding",
+    "policy conflict resolution",
+    "MCP server",
+    "Navya-Nyaya",
+    "Purva Mimamsa",
+    "Paninian grammar"
+  ]
+}

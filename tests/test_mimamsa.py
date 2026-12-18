@@ -392,7 +392,18 @@ def test_inferred_and_analogy_premises_require_verified_antecedents_for_arbitrat
 
     assert is_eligible_for_arbitration(unbacked_inferred) is False
     assert is_eligible_for_arbitration(unbacked_analogy) is False
-    assert is_eligible_for_arbitration(unbacked_inferred, eligible_predicates={"allow_export"}) is True
+    assert (
+        is_eligible_for_arbitration(
+            unbacked_inferred, eligible_literals={("allow_export", False)}
+        )
+        is True
+    )
+    assert (
+        is_eligible_for_arbitration(
+            unbacked_inferred, eligible_literals={("allow_export", True)}
+        )
+        is False
+    )
 
     # Without backing antecedents/warrants, ungrounded inferred/analogy rules CANNOT defeat verified_hdr
     res_unbacked = resolve_mimamsa_conflicts([verified_hdr, unbacked_inferred, unbacked_analogy])
@@ -420,6 +431,169 @@ def test_inferred_and_analogy_premises_require_verified_antecedents_for_arbitrat
     )
     assert res_backed.overridden_premise_ids == {"r_hdr"}
     assert [t.mechanism for t in res_backed.telemetry] == [ResolutionMechanism.JAIMINI_TIER]
+
+
+def test_inferred_premise_blocked_when_antecedent_polarity_is_opposite() -> None:
+    """(1) contains_pii=False must NOT back a warrant requiring contains_pii=True."""
+    verified_hdr = _rule(
+        "r_hdr",
+        "allow_export",
+        True,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+        pratyaksha_verified=True,
+    )
+    opposite_ant = _rule(
+        "r_no_pii",
+        "contains_pii",
+        False,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="system_policy",
+        pratyaksha_verified=True,
+    )
+    inferred_ban = Premise(
+        id="r_inf",
+        predicate="allow_export",
+        polarity=False,
+        pramana=PramanaType.ANUMANA_INFERRED,
+        jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+        scope=SyadvadaScope(domain="agent_policy"),
+        source_id="inference",
+        modality=DeonticModality.FORBIDDEN,
+    )
+    warrant = UniversalWarrant(
+        id="w_pii",
+        antecedents=["contains_pii"],
+        consequent="allow_export",
+        consequent_polarity=False,
+    )
+
+    res = resolve_mimamsa_conflicts([verified_hdr, opposite_ant, inferred_ban], warrants=[warrant])
+    assert "r_hdr" not in res.overridden_premise_ids
+    assert res.overrides == []
+
+
+def test_inferred_premise_blocked_when_consequent_polarity_is_opposite() -> None:
+    """(2) Warrant deriving allow_export=False must NOT qualify inferred allow_export=True."""
+    verified_ban = _rule(
+        "r_ban",
+        "allow_export",
+        False,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+        pratyaksha_verified=True,
+    )
+    verified_ant = _rule(
+        "r_pii",
+        "contains_pii",
+        True,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="system_policy",
+        pratyaksha_verified=True,
+    )
+    inferred_opposite = Premise(
+        id="r_inf_allow",
+        predicate="allow_export",
+        polarity=True,
+        pramana=PramanaType.ANUMANA_INFERRED,
+        jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+        scope=SyadvadaScope(domain="agent_policy"),
+        source_id="inference",
+        modality=DeonticModality.PERMITTED,
+    )
+    warrant_forbids = UniversalWarrant(
+        id="w_pii",
+        antecedents=["contains_pii"],
+        consequent="allow_export",
+        consequent_polarity=False,
+    )
+
+    res = resolve_mimamsa_conflicts(
+        [verified_ban, verified_ant, inferred_opposite],
+        warrants=[warrant_forbids],
+    )
+    assert "r_ban" not in res.overridden_premise_ids
+    assert res.overrides == []
+
+
+def test_inferred_premise_blocked_when_warrant_required_conditions_inactive() -> None:
+    """(3) Warrant gated on `eu_region` must NOT qualify inferred premise when `eu_region` is inactive."""
+    verified_hdr = _rule(
+        "r_hdr",
+        "allow_export",
+        True,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+        pratyaksha_verified=True,
+    )
+    verified_ant = _rule(
+        "r_pii",
+        "contains_pii",
+        True,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="system_policy",
+        pratyaksha_verified=True,
+    )
+    inferred_ban = Premise(
+        id="r_inf",
+        predicate="allow_export",
+        polarity=False,
+        pramana=PramanaType.ANUMANA_INFERRED,
+        jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+        scope=SyadvadaScope(domain="agent_policy"),
+        source_id="inference",
+        modality=DeonticModality.FORBIDDEN,
+    )
+    conditioned_warrant = UniversalWarrant(
+        id="w_eu_pii",
+        antecedents=["contains_pii"],
+        consequent="allow_export",
+        consequent_polarity=False,
+        required_conditions=["eu_region"],
+    )
+
+    # Inactive condition -> blocked
+    res_inactive = resolve_mimamsa_conflicts(
+        [verified_hdr, verified_ant, inferred_ban],
+        query_scope=SyadvadaScope(domain="agent_policy", conditions=frozenset({"us_region"})),
+        warrants=[conditioned_warrant],
+    )
+    assert "r_hdr" not in res_inactive.overridden_premise_ids
+    assert res_inactive.overrides == []
+
+    # Active condition -> eligible and overrides header
+    res_active = resolve_mimamsa_conflicts(
+        [verified_hdr, verified_ant, inferred_ban],
+        query_scope=SyadvadaScope(domain="agent_policy", conditions=frozenset({"eu_region"})),
+        warrants=[conditioned_warrant],
+    )
+    assert res_active.overridden_premise_ids == {"r_hdr"}
+
+
+def test_unrelated_inferred_premise_sharing_only_predicate_name_cannot_override() -> None:
+    """(4) A verified root `allow_export=True` must NOT make an unbacked inferred `allow_export=False` eligible."""
+    verified_hdr = _rule(
+        "r_hdr",
+        "allow_export",
+        True,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+        pratyaksha_verified=True,
+    )
+    unrelated_inferred = Premise(
+        id="r_inf_unrelated",
+        predicate="allow_export",
+        polarity=False,
+        pramana=PramanaType.UPAMANA_ANALOGY,
+        jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+        scope=SyadvadaScope(domain="agent_policy"),
+        source_id="analogy",
+        modality=DeonticModality.FORBIDDEN,
+    )
+
+    res = resolve_mimamsa_conflicts([verified_hdr, unrelated_inferred], warrants=[])
+    assert "r_hdr" not in res.overridden_premise_ids
+    assert res.overrides == []
 
 
 def test_confidence_gate_blocks_low_confidence_conditional_conflict() -> None:

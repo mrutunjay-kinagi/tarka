@@ -20,6 +20,7 @@ from tarka.eval.metrics import (
     compute_macro_f1,
     paired_bootstrap_ci,
 )
+from tarka.schemas.epistemic import VerdictState
 
 SUITE_FILES: dict[str, Path] = {
     "vyapti": Path("results/heldout_vyapti_40.json"),
@@ -42,6 +43,33 @@ THREE_ARM_ORDER: tuple[str, ...] = (
     "arm2_generic_graph",
     "arm5_tarka",
 )
+
+
+def _verdict_distribution(preds: list[ArmPrediction]) -> dict[str, Any]:
+    """Compute exact 4-state verdict counts and abstention rate for an arm's predictions."""
+    counts = {state.value: 0 for state in VerdictState}
+    for p in preds:
+        counts[p.predicted_verdict.value] += 1
+    n = len(preds)
+    abstain_n = counts[VerdictState.INSUFFICIENT_ABSTAIN.value]
+    return {
+        "verdict_counts": counts,
+        "abstention_count": abstain_n,
+        "abstention_rate": round(abstain_n / n, 4) if n else 0.0,
+    }
+
+
+def _expected_distribution(preds: list[ArmPrediction]) -> dict[str, int]:
+    counts = {state.value: 0 for state in VerdictState}
+    for p in preds:
+        counts[p.expected_verdict.value] += 1
+    return counts
+
+
+def _arm_summary_with_dist(arm: str, preds: list[ArmPrediction]) -> dict[str, Any]:
+    row = compute_arm_metrics(arm, preds).model_dump()
+    row.update(_verdict_distribution(preds))
+    return row
 
 
 def _normalize_arm(name: str) -> str:
@@ -127,12 +155,24 @@ def main() -> None:
 
     metrics_payload: dict[str, Any] = {
         "protocol": {
-            "source_pilot_version": "v0.2.0 (vyapti/sat/scifact/panini) + v0.3.1 hardened (conflicts v3)",
+            "source_pilot_version": "v0.2.0 (120 untouched held-out: vyapti/sat/scifact/panini) + v0.3.1 (30 dev-informed: conflicts v3)",
             "model": "gemini-3.5-flash-lite",
-            "total_heldout_items": 150,
+            "temperature": 0.0,
+            "max_retries": 5,
+            "timeout_seconds": 60,
+            "default_confidence_threshold": 0.0,
+            "total_evaluated_items": 150,
             "total_live_calls": 710,
             "normalized_arm5_name": "arm5_tarka",
             "source_files": {k: str(v) for k, v in SUITE_FILES.items()},
+        },
+        "ground_truth_verdict_counts": {
+            **{
+                suite: _expected_distribution(preds_by_arm["arm5_tarka"])
+                for suite, preds_by_arm in per_suite_preds.items()
+            },
+            "pooled_5arm_130": _expected_distribution(pooled_130["arm5_tarka"]),
+            "pooled_3arm_150": _expected_distribution(pooled_150["arm5_tarka"]),
         },
         "per_suite": {},
         "pooled_5arm_130": {},
@@ -142,16 +182,16 @@ def main() -> None:
     for suite, preds_by_arm in per_suite_preds.items():
         arm_order = THREE_ARM_ORDER if suite == "panini" else FIVE_ARM_ORDER
         metrics_payload["per_suite"][suite] = {
-            arm: compute_arm_metrics(arm, preds_by_arm[arm]).model_dump()
+            arm: _arm_summary_with_dist(arm, preds_by_arm[arm])
             for arm in arm_order
             if arm in preds_by_arm
         }
 
     metrics_payload["pooled_5arm_130"] = {
-        arm: compute_arm_metrics(arm, pooled_130[arm]).model_dump() for arm in FIVE_ARM_ORDER
+        arm: _arm_summary_with_dist(arm, pooled_130[arm]) for arm in FIVE_ARM_ORDER
     }
     metrics_payload["pooled_3arm_150"] = {
-        arm: compute_arm_metrics(arm, pooled_150[arm]).model_dump() for arm in THREE_ARM_ORDER
+        arm: _arm_summary_with_dist(arm, pooled_150[arm]) for arm in THREE_ARM_ORDER
     }
 
     bootstrap_payload: dict[str, Any] = {
@@ -187,6 +227,24 @@ def main() -> None:
     out_boot.write_text(json.dumps(bootstrap_payload, indent=2) + "\n", encoding="utf-8")
 
     print(f"Wrote {out_metrics} and {out_boot} successfully.")
+    print("\n=== 4-State Verdict & Abstention Distributions ===")
+    for scope_name, arm_dict in (
+        ("pooled_5arm_130", metrics_payload["pooled_5arm_130"]),
+        ("pooled_3arm_150", metrics_payload["pooled_3arm_150"]),
+    ):
+        gt = metrics_payload["ground_truth_verdict_counts"][scope_name]
+        print(
+            f"\n[{scope_name}] Ground Truth: "
+            f"SUP={gt['SUPPORTED']} REF={gt['REFUTED']} "
+            f"CONF={gt['CONDITIONAL_CONFLICT']} ABST={gt['INSUFFICIENT_ABSTAIN']}"
+        )
+        for arm, row in arm_dict.items():
+            vc = row["verdict_counts"]
+            print(
+                f"  {arm:24s} SUP={vc['SUPPORTED']:3d} REF={vc['REFUTED']:3d} "
+                f"CONF={vc['CONDITIONAL_CONFLICT']:3d} ABST={vc['INSUFFICIENT_ABSTAIN']:3d} "
+                f"(abst_rate={row['abstention_rate'] * 100:5.1f}%)"
+            )
     for scope, rows in (
         ("pooled_5arm_130", bootstrap_payload["pooled_5arm_130"]),
         ("pooled_3arm_150", bootstrap_payload["pooled_3arm_150"]),

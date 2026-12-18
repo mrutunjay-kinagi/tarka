@@ -1,8 +1,12 @@
 {
   "protocol": {
-    "source_pilot_version": "v0.2.0 (vyapti/sat/scifact/panini) + v0.3.1 hardened (conflicts v3)",
+    "source_pilot_version": "v0.2.0 (120 untouched held-out: vyapti/sat/scifact/panini) + v0.3.1 (30 dev-informed: conflicts v3)",
     "model": "gemini-3.5-flash-lite",
-    "total_heldout_items": 150,
+    "temperature": 0.0,
+    "max_retries": 5,
+    "timeout_seconds": 60,
+    "default_confidence_threshold": 0.0,
+    "total_evaluated_items": 150,
     "total_live_calls": 710,
     "normalized_arm5_name": "arm5_tarka",
     "source_files": {
@@ -11,6 +15,50 @@
       "conflicts": "results/heldout_conflicts_30_v3.json",
       "scifact": "results/heldout_scifact_30.json",
       "panini": "results/heldout_panini_20.json"
+    }
+  },
+  "ground_truth_verdict_counts": {
+    "vyapti": {
+      "SUPPORTED": 24,
+      "REFUTED": 6,
+      "CONDITIONAL_CONFLICT": 0,
+      "INSUFFICIENT_ABSTAIN": 10
+    },
+    "sat": {
+      "SUPPORTED": 8,
+      "REFUTED": 9,
+      "CONDITIONAL_CONFLICT": 0,
+      "INSUFFICIENT_ABSTAIN": 13
+    },
+    "conflicts": {
+      "SUPPORTED": 9,
+      "REFUTED": 9,
+      "CONDITIONAL_CONFLICT": 9,
+      "INSUFFICIENT_ABSTAIN": 3
+    },
+    "scifact": {
+      "SUPPORTED": 13,
+      "REFUTED": 7,
+      "CONDITIONAL_CONFLICT": 0,
+      "INSUFFICIENT_ABSTAIN": 10
+    },
+    "panini": {
+      "SUPPORTED": 10,
+      "REFUTED": 10,
+      "CONDITIONAL_CONFLICT": 0,
+      "INSUFFICIENT_ABSTAIN": 0
+    },
+    "pooled_5arm_130": {
+      "SUPPORTED": 54,
+      "REFUTED": 31,
+      "CONDITIONAL_CONFLICT": 9,
+      "INSUFFICIENT_ABSTAIN": 36
+    },
+    "pooled_3arm_150": {
+      "SUPPORTED": 64,
+      "REFUTED": 41,
+      "CONDITIONAL_CONFLICT": 9,
+      "INSUFFICIENT_ABSTAIN": 36
     }
   },
   "per_suite": {
@@ -31,7 +79,15 @@
         "precision_at_95_conf": 0.7837837837837838,
         "coverage_at_95_conf": 0.925,
         "mean_tokens": 343.575,
-        "mean_latency_ms": 904.9157822213601
+        "mean_latency_ms": 904.9157822213601,
+        "verdict_counts": {
+          "SUPPORTED": 24,
+          "REFUTED": 13,
+          "CONDITIONAL_CONFLICT": 1,
+          "INSUFFICIENT_ABSTAIN": 2
+        },
+        "abstention_count": 2,
+        "abstention_rate": 0.05
       },
       "arm2_generic_graph": {
         "arm": "arm2_generic_graph",
@@ -49,7 +105,15 @@
         "precision_at_95_conf": 0.8611111111111112,
         "coverage_at_95_conf": 0.9,
         "mean_tokens": 501.8,
-        "mean_latency_ms": 1111.5736084029777
+        "mean_latency_ms": 1111.5736084029777,
+        "verdict_counts": {
+          "SUPPORTED": 24,
+          "REFUTED": 10,
+          "CONDITIONAL_CONFLICT": 3,
+          "INSUFFICIENT_ABSTAIN": 3
+        },
+        "abstention_count": 3,
+        "abstention_rate": 0.075
       },
       "arm3_western_canons": {
         "arm": "arm3_western_canons",
@@ -67,7 +131,15 @@
         "precision_at_95_conf": 0.7916666666666666,
         "coverage_at_95_conf": 0.6,
         "mean_tokens": 919.7,
-        "mean_latency_ms": 1281.5963333006948
+        "mean_latency_ms": 1281.5963333006948,
+        "verdict_counts": {
+          "SUPPORTED": 19,
+          "REFUTED": 5,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 16
+        },
+        "abstention_count": 16,
+        "abstention_rate": 0.4
       },
       "arm4_placebo_shuffled": {
         "arm": "arm4_placebo_shuffled",
@@ -85,7 +157,15 @@
         "precision_at_95_conf": 0.8275862068965517,
         "coverage_at_95_conf": 0.725,
         "mean_tokens": 1286.65,
-        "mean_latency_ms": 1644.2555510468083
+        "mean_latency_ms": 1644.2555510468083,
+        "verdict_counts": {
+          "SUPPORTED": 25,
+          "REFUTED": 4,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 11
+        },
+        "abstention_count": 11,
+        "abstention_rate": 0.275
       },
       "arm5_tarka": {
         "arm": "arm5_tarka",
@@ -103,7 +183,15 @@
         "precision_at_95_conf": 0.9166666666666666,
         "coverage_at_95_conf": 0.6,
         "mean_tokens": 1323.475,
-        "mean_latency_ms": 1697.5239249848528
+        "mean_latency_ms": 1697.5239249848528,
+        "verdict_counts": {
+          "SUPPORTED": 23,
+          "REFUTED": 2,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 15
+        },
+        "abstention_count": 15,
+        "abstention_rate": 0.375
       }
     },
     "sat": {
@@ -123,7 +211,15 @@
         "precision_at_95_conf": 0.6296296296296297,
         "coverage_at_95_conf": 0.9,
         "mean_tokens": 360.1333333333333,
-        "mean_latency_ms": 913.6333680595271
+        "mean_latency_ms": 913.6333680595271,
+        "verdict_counts": {
+          "SUPPORTED": 8,
+          "REFUTED": 19,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 3
+        },
+        "abstention_count": 3,
+        "abstention_rate": 0.1
       },
       "arm2_generic_graph": {
         "arm": "arm2_generic_graph",
@@ -141,7 +237,15 @@
         "precision_at_95_conf": 0.782608695652174,
         "coverage_at_95_conf": 0.7666666666666667,
         "mean_tokens": 470.26666666666665,
-        "mean_latency_ms": 1060.8947943158757
+        "mean_latency_ms": 1060.8947943158757,
+        "verdict_counts": {
+          "SUPPORTED": 11,
+          "REFUTED": 11,
+          "CONDITIONAL_CONFLICT": 2,
+          "INSUFFICIENT_ABSTAIN": 6
+        },
+        "abstention_count": 6,
+        "abstention_rate": 0.2
       },
       "arm3_western_canons": {
         "arm": "arm3_western_canons",
@@ -159,7 +263,15 @@
         "precision_at_95_conf": 1.0,
         "coverage_at_95_conf": 0.5666666666666667,
         "mean_tokens": 1010.7666666666667,
-        "mean_latency_ms": 1447.4287722453785
+        "mean_latency_ms": 1447.4287722453785,
+        "verdict_counts": {
+          "SUPPORTED": 8,
+          "REFUTED": 9,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 13
+        },
+        "abstention_count": 13,
+        "abstention_rate": 0.4333
       },
       "arm4_placebo_shuffled": {
         "arm": "arm4_placebo_shuffled",
@@ -177,7 +289,15 @@
         "precision_at_95_conf": 1.0,
         "coverage_at_95_conf": 0.5666666666666667,
         "mean_tokens": 1374.6333333333334,
-        "mean_latency_ms": 1848.3719667963062
+        "mean_latency_ms": 1848.3719667963062,
+        "verdict_counts": {
+          "SUPPORTED": 8,
+          "REFUTED": 9,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 13
+        },
+        "abstention_count": 13,
+        "abstention_rate": 0.4333
       },
       "arm5_tarka": {
         "arm": "arm5_tarka",
@@ -195,7 +315,15 @@
         "precision_at_95_conf": 1.0,
         "coverage_at_95_conf": 0.5666666666666667,
         "mean_tokens": 1376.9666666666667,
-        "mean_latency_ms": 1763.0473973074306
+        "mean_latency_ms": 1763.0473973074306,
+        "verdict_counts": {
+          "SUPPORTED": 8,
+          "REFUTED": 9,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 13
+        },
+        "abstention_count": 13,
+        "abstention_rate": 0.4333
       }
     },
     "conflicts": {
@@ -215,7 +343,15 @@
         "precision_at_95_conf": 0.8,
         "coverage_at_95_conf": 1.0,
         "mean_tokens": 536.5,
-        "mean_latency_ms": 1195.2632222052973
+        "mean_latency_ms": 1195.2632222052973,
+        "verdict_counts": {
+          "SUPPORTED": 9,
+          "REFUTED": 15,
+          "CONDITIONAL_CONFLICT": 6,
+          "INSUFFICIENT_ABSTAIN": 0
+        },
+        "abstention_count": 0,
+        "abstention_rate": 0.0
       },
       "arm2_generic_graph": {
         "arm": "arm2_generic_graph",
@@ -233,7 +369,15 @@
         "precision_at_95_conf": 0.7916666666666666,
         "coverage_at_95_conf": 0.8,
         "mean_tokens": 675.4333333333333,
-        "mean_latency_ms": 1438.1793763682556
+        "mean_latency_ms": 1438.1793763682556,
+        "verdict_counts": {
+          "SUPPORTED": 6,
+          "REFUTED": 8,
+          "CONDITIONAL_CONFLICT": 16,
+          "INSUFFICIENT_ABSTAIN": 0
+        },
+        "abstention_count": 0,
+        "abstention_rate": 0.0
       },
       "arm3_western_canons": {
         "arm": "arm3_western_canons",
@@ -251,7 +395,15 @@
         "precision_at_95_conf": 0.7142857142857143,
         "coverage_at_95_conf": 0.9333333333333333,
         "mean_tokens": 1479.6333333333334,
-        "mean_latency_ms": 2224.0390847902745
+        "mean_latency_ms": 2224.0390847902745,
+        "verdict_counts": {
+          "SUPPORTED": 8,
+          "REFUTED": 8,
+          "CONDITIONAL_CONFLICT": 12,
+          "INSUFFICIENT_ABSTAIN": 2
+        },
+        "abstention_count": 2,
+        "abstention_rate": 0.0667
       },
       "arm4_placebo_shuffled": {
         "arm": "arm4_placebo_shuffled",
@@ -269,7 +421,15 @@
         "precision_at_95_conf": 0.3333333333333333,
         "coverage_at_95_conf": 0.9,
         "mean_tokens": 2057.4333333333334,
-        "mean_latency_ms": 3005.0853458349593
+        "mean_latency_ms": 3005.0853458349593,
+        "verdict_counts": {
+          "SUPPORTED": 12,
+          "REFUTED": 6,
+          "CONDITIONAL_CONFLICT": 9,
+          "INSUFFICIENT_ABSTAIN": 3
+        },
+        "abstention_count": 3,
+        "abstention_rate": 0.1
       },
       "arm5_tarka": {
         "arm": "arm5_tarka",
@@ -287,7 +447,15 @@
         "precision_at_95_conf": 0.7142857142857143,
         "coverage_at_95_conf": 0.9333333333333333,
         "mean_tokens": 2046.2666666666667,
-        "mean_latency_ms": 2881.506877594317
+        "mean_latency_ms": 2881.506877594317,
+        "verdict_counts": {
+          "SUPPORTED": 8,
+          "REFUTED": 8,
+          "CONDITIONAL_CONFLICT": 12,
+          "INSUFFICIENT_ABSTAIN": 2
+        },
+        "abstention_count": 2,
+        "abstention_rate": 0.0667
       }
     },
     "scifact": {
@@ -307,7 +475,15 @@
         "precision_at_95_conf": 0.96,
         "coverage_at_95_conf": 0.8333333333333334,
         "mean_tokens": 701.5666666666667,
-        "mean_latency_ms": 851.419716697031
+        "mean_latency_ms": 851.419716697031,
+        "verdict_counts": {
+          "SUPPORTED": 11,
+          "REFUTED": 8,
+          "CONDITIONAL_CONFLICT": 1,
+          "INSUFFICIENT_ABSTAIN": 10
+        },
+        "abstention_count": 10,
+        "abstention_rate": 0.3333
       },
       "arm2_generic_graph": {
         "arm": "arm2_generic_graph",
@@ -325,7 +501,15 @@
         "precision_at_95_conf": 1.0,
         "coverage_at_95_conf": 0.6333333333333333,
         "mean_tokens": 740.3,
-        "mean_latency_ms": 919.5457430944467
+        "mean_latency_ms": 919.5457430944467,
+        "verdict_counts": {
+          "SUPPORTED": 14,
+          "REFUTED": 6,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 10
+        },
+        "abstention_count": 10,
+        "abstention_rate": 0.3333
       },
       "arm3_western_canons": {
         "arm": "arm3_western_canons",
@@ -343,7 +527,15 @@
         "precision_at_95_conf": 0.8333333333333334,
         "coverage_at_95_conf": 0.6,
         "mean_tokens": 1089.5,
-        "mean_latency_ms": 941.7264430318028
+        "mean_latency_ms": 941.7264430318028,
+        "verdict_counts": {
+          "SUPPORTED": 15,
+          "REFUTED": 4,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 11
+        },
+        "abstention_count": 11,
+        "abstention_rate": 0.3667
       },
       "arm4_placebo_shuffled": {
         "arm": "arm4_placebo_shuffled",
@@ -361,7 +553,15 @@
         "precision_at_95_conf": 0.875,
         "coverage_at_95_conf": 0.5333333333333333,
         "mean_tokens": 1543.8333333333333,
-        "mean_latency_ms": 1401.932098774705
+        "mean_latency_ms": 1401.932098774705,
+        "verdict_counts": {
+          "SUPPORTED": 15,
+          "REFUTED": 3,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 12
+        },
+        "abstention_count": 12,
+        "abstention_rate": 0.4
       },
       "arm5_tarka": {
         "arm": "arm5_tarka",
@@ -379,7 +579,15 @@
         "precision_at_95_conf": 1.0,
         "coverage_at_95_conf": 0.5666666666666667,
         "mean_tokens": 1527.0333333333333,
-        "mean_latency_ms": 1498.5492486079845
+        "mean_latency_ms": 1498.5492486079845,
+        "verdict_counts": {
+          "SUPPORTED": 15,
+          "REFUTED": 5,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 10
+        },
+        "abstention_count": 10,
+        "abstention_rate": 0.3333
       }
     },
     "panini": {
@@ -399,7 +607,15 @@
         "precision_at_95_conf": 0.8,
         "coverage_at_95_conf": 1.0,
         "mean_tokens": 1194.8,
-        "mean_latency_ms": 2249.056883342564
+        "mean_latency_ms": 2249.056883342564,
+        "verdict_counts": {
+          "SUPPORTED": 10,
+          "REFUTED": 10,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 0
+        },
+        "abstention_count": 0,
+        "abstention_rate": 0.0
       },
       "arm2_generic_graph": {
         "arm": "arm2_generic_graph",
@@ -417,7 +633,15 @@
         "precision_at_95_conf": 0.6666666666666666,
         "coverage_at_95_conf": 0.75,
         "mean_tokens": 1217.8,
-        "mean_latency_ms": 1900.1132644887548
+        "mean_latency_ms": 1900.1132644887548,
+        "verdict_counts": {
+          "SUPPORTED": 9,
+          "REFUTED": 6,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 5
+        },
+        "abstention_count": 5,
+        "abstention_rate": 0.25
       },
       "arm5_tarka": {
         "arm": "arm5_tarka",
@@ -435,7 +659,15 @@
         "precision_at_95_conf": 1.0,
         "coverage_at_95_conf": 0.9,
         "mean_tokens": 1508.35,
-        "mean_latency_ms": 2076.645916630514
+        "mean_latency_ms": 2076.645916630514,
+        "verdict_counts": {
+          "SUPPORTED": 9,
+          "REFUTED": 9,
+          "CONDITIONAL_CONFLICT": 0,
+          "INSUFFICIENT_ABSTAIN": 2
+        },
+        "abstention_count": 2,
+        "abstention_rate": 0.1
       }
     }
   },
@@ -456,7 +688,15 @@
       "precision_at_95_conf": 0.7899159663865546,
       "coverage_at_95_conf": 0.9153846153846154,
       "mean_tokens": 474.53076923076924,
-      "mean_latency_ms": 961.5855422900775
+      "mean_latency_ms": 961.5855422900775,
+      "verdict_counts": {
+        "SUPPORTED": 52,
+        "REFUTED": 55,
+        "CONDITIONAL_CONFLICT": 8,
+        "INSUFFICIENT_ABSTAIN": 15
+      },
+      "abstention_count": 15,
+      "abstention_rate": 0.1154
     },
     "arm2_generic_graph": {
       "arm": "arm2_generic_graph",
@@ -474,7 +714,15 @@
       "precision_at_95_conf": 0.8529411764705882,
       "coverage_at_95_conf": 0.7846153846153846,
       "mean_tokens": 589.6307692307693,
-      "mean_latency_ms": 1130.9349365344342
+      "mean_latency_ms": 1130.9349365344342,
+      "verdict_counts": {
+        "SUPPORTED": 55,
+        "REFUTED": 35,
+        "CONDITIONAL_CONFLICT": 21,
+        "INSUFFICIENT_ABSTAIN": 19
+      },
+      "abstention_count": 19,
+      "abstention_rate": 0.1462
     },
     "arm3_western_canons": {
       "arm": "arm3_western_canons",
@@ -492,7 +740,15 @@
       "precision_at_95_conf": 0.8160919540229885,
       "coverage_at_95_conf": 0.6692307692307692,
       "mean_tokens": 1109.1153846153845,
-      "mean_latency_ms": 1458.9206333388574
+      "mean_latency_ms": 1458.9206333388574,
+      "verdict_counts": {
+        "SUPPORTED": 50,
+        "REFUTED": 26,
+        "CONDITIONAL_CONFLICT": 12,
+        "INSUFFICIENT_ABSTAIN": 42
+      },
+      "abstention_count": 42,
+      "abstention_rate": 0.3231
     },
     "arm4_placebo_shuffled": {
       "arm": "arm4_placebo_shuffled",
@@ -510,7 +766,15 @@
       "precision_at_95_conf": 0.7191011235955056,
       "coverage_at_95_conf": 0.6846153846153846,
       "mean_tokens": 1544.176923076923,
-      "mean_latency_ms": 1949.4761875696265
+      "mean_latency_ms": 1949.4761875696265,
+      "verdict_counts": {
+        "SUPPORTED": 60,
+        "REFUTED": 22,
+        "CONDITIONAL_CONFLICT": 9,
+        "INSUFFICIENT_ABSTAIN": 39
+      },
+      "abstention_count": 39,
+      "abstention_rate": 0.3
     },
     "arm5_tarka": {
       "arm": "arm5_tarka",
@@ -528,7 +792,15 @@
       "precision_at_95_conf": 0.8837209302325582,
       "coverage_at_95_conf": 0.6615384615384615,
       "mean_tokens": 1549.5923076923077,
-      "mean_latency_ms": 1939.9543284975853
+      "mean_latency_ms": 1939.9543284975853,
+      "verdict_counts": {
+        "SUPPORTED": 54,
+        "REFUTED": 24,
+        "CONDITIONAL_CONFLICT": 12,
+        "INSUFFICIENT_ABSTAIN": 40
+      },
+      "abstention_count": 40,
+      "abstention_rate": 0.3077
     }
   },
   "pooled_3arm_150": {
@@ -548,7 +820,15 @@
       "precision_at_95_conf": 0.7913669064748201,
       "coverage_at_95_conf": 0.9266666666666666,
       "mean_tokens": 570.5666666666667,
-      "mean_latency_ms": 1133.2483877637424
+      "mean_latency_ms": 1133.2483877637424,
+      "verdict_counts": {
+        "SUPPORTED": 62,
+        "REFUTED": 65,
+        "CONDITIONAL_CONFLICT": 8,
+        "INSUFFICIENT_ABSTAIN": 15
+      },
+      "abstention_count": 15,
+      "abstention_rate": 0.1
     },
     "arm2_generic_graph": {
       "arm": "arm2_generic_graph",
@@ -566,7 +846,15 @@
       "precision_at_95_conf": 0.8290598290598291,
       "coverage_at_95_conf": 0.78,
       "mean_tokens": 673.3866666666667,
-      "mean_latency_ms": 1233.4920469283436
+      "mean_latency_ms": 1233.4920469283436,
+      "verdict_counts": {
+        "SUPPORTED": 64,
+        "REFUTED": 41,
+        "CONDITIONAL_CONFLICT": 21,
+        "INSUFFICIENT_ABSTAIN": 24
+      },
+      "abstention_count": 24,
+      "abstention_rate": 0.16
     },
     "arm5_tarka": {
       "arm": "arm5_tarka",
@@ -584,7 +872,15 @@
       "precision_at_95_conf": 0.9038461538461539,
       "coverage_at_95_conf": 0.6933333333333334,
       "mean_tokens": 1544.0933333333332,
-      "mean_latency_ms": 1958.1798735819757
+      "mean_latency_ms": 1958.1798735819757,
+      "verdict_counts": {
+        "SUPPORTED": 63,
+        "REFUTED": 33,
+        "CONDITIONAL_CONFLICT": 12,
+        "INSUFFICIENT_ABSTAIN": 42
+      },
+      "abstention_count": 42,
+      "abstention_rate": 0.28
     }
   }
 }

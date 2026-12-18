@@ -36,7 +36,7 @@ from tarka.solvers.mimamsa import (
     ConflictCluster,
     MimamsaResolutionResult,
     OverrideRecord,
-    _compute_grounded_derived_predicates,
+    _compute_grounded_derived_literals,
     _filter_group_by_query_scope,
     _premises_conflict,
     _scopes_are_disjoint,
@@ -91,11 +91,13 @@ def resolve_western_plus_source_authority(
 
     Authority rank: SYSTEM_POLICY (1) > WORKFLOW_CONTEXT (2) > TOOL_SCHEMA_DOC (3) > RUNTIME_DIRECTIVE (4).
     """
-    backed_predicates = _compute_grounded_derived_predicates(premises, warrants)
+    backed_literals = _compute_grounded_derived_literals(
+        premises, warrants, query_scope=query_scope
+    )
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if not is_eligible_for_arbitration(p, eligible_predicates=backed_predicates):
+        if not is_eligible_for_arbitration(p, eligible_literals=backed_literals):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)

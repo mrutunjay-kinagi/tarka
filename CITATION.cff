@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Tarka or its benchmark artifacts in your research or engineering work, please cite this software."
+type: software
+title: "Tarka: Zero-Training Neuro-Symbolic Middleware for Evidence Grounding, Policy Conflict Resolution and Rule-Execution Verification"
+version: "0.3.2"
+date-released: "2026-12-18"
+license: Apache-2.0
+repository-code: "https://github.com/mrutunjay-kinagi/tarka"
+url: "https://github.com/mrutunjay-kinagi/tarka"
+authors:
+  - family-names: Kinagi
+    given-names: Mrutunjay
+keywords:
+  - neuro-symbolic-ai
+  - z3-smt
+  - verification
+  - conflict-resolution
+  - mcp-server
+  - navya-nyaya
+  - mimamsa
+  - panini
+  - llm-reliability

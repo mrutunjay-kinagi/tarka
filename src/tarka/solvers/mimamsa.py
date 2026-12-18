@@ -183,32 +183,82 @@ def _filter_group_by_query_scope(
     return unconditional if unconditional else group
 
 
-def _strip_literal_negation(token: str) -> str:
+def _parse_signed_literal(token: str) -> tuple[str, bool]:
+    """Parse a literal string into `(predicate_name, polarity)`."""
     stripped = token.strip()
     if stripped.startswith(("~", "!")):
-        return stripped[1:].strip()
+        return stripped[1:].strip(), False
     low = stripped.lower()
     if low.startswith("not:"):
-        return stripped[4:].strip()
+        return stripped[4:].strip(), False
     if low.startswith("not_") and len(stripped) > 4:
-        return stripped[4:].strip()
-    return stripped
+        return stripped[4:].strip(), False
+    return stripped, True
 
 
-def _compute_grounded_derived_predicates(
+def _is_root_temporally_active(
+    premise: Premise,
+    query_scope: SyadvadaScope | None,
+    superseded_ids: AbstractSet[str],
+) -> bool:
+    """Return False if a verified root premise is explicitly revoked, expired, or superseded."""
+    if premise.scope.revoked or premise.id in superseded_ids:
+        return False
+    query_epoch = query_scope.temporal_epoch if query_scope is not None else None
+    if (
+        query_epoch is not None
+        and premise.scope.effective_until is not None
+        and premise.scope.effective_until < query_epoch
+    ):
+        return False
+    return not (
+        query_epoch is not None
+        and premise.scope.temporal_epoch is not None
+        and premise.scope.temporal_epoch > query_epoch
+    )
+
+
+def _compute_grounded_derived_literals(
     premises: Sequence[Premise],
     warrants: Sequence[UniversalWarrant] | None,
-) -> set[str]:
-    """Compute predicates explicitly backed by verified antecedents via forward chaining."""
-    grounded: set[str] = {
-        p.predicate
+    *,
+    query_scope: SyadvadaScope | None = None,
+) -> set[tuple[str, bool]]:
+    """Compute signed `(predicate, polarity)` literals backed by verified antecedents.
+
+    Fail-closed rules:
+      1. Seed strictly from verified, temporally active `PRATYAKSHA_DIRECT` /
+         `SHABDA_AXIOM` root premises `(p.predicate, p.polarity)` with
+         `p.pratyaksha_verified is True`.
+      2. Only propagate `(w.consequent, w.consequent_polarity)` when:
+         (a) every signed antecedent `(ant_pred, ant_pol)` in `w.antecedents` is
+             present in the derived/grounded set;
+         (b) `set(w.required_conditions) <= set(query_scope.conditions)` (empty
+             set when `query_scope is None`); and
+         (c) the warrant is not explicitly revoked/expired and not a self-loop.
+    """
+    superseded_ids: set[str] = set()
+    for p in premises:
+        if p.pratyaksha_verified is True:
+            superseded_ids.update(p.supersedes_premise_ids)
+            superseded_ids.update(p.scope.supersedes_premise_ids)
+
+    grounded: set[tuple[str, bool]] = {
+        (p.predicate, p.polarity)
         for p in premises
         if p.pramana in {PramanaType.PRATYAKSHA_DIRECT, PramanaType.SHABDA_AXIOM}
         and p.pratyaksha_verified is True
+        and _is_root_temporally_active(p, query_scope, superseded_ids)
     }
     if not warrants:
         return set()
-    derived: set[str] = set()
+
+    active_conditions: set[str] = (
+        set(query_scope.conditions) if query_scope is not None else set()
+    )
+    query_epoch = query_scope.temporal_epoch if query_scope is not None else None
+
+    derived: set[tuple[str, bool]] = set()
     known = set(grounded)
     changed = True
     while changed:
@@ -216,12 +266,20 @@ def _compute_grounded_derived_predicates(
         for w in warrants:
             if not w.antecedents:
                 continue
-            ants = [_strip_literal_negation(a) for a in w.antecedents]
-            if w.consequent in ants:
+            if getattr(w, "revoked", False):
                 continue
-            if all(a in known for a in ants) and w.consequent not in derived:
-                derived.add(w.consequent)
-                known.add(w.consequent)
+            eff_until = getattr(w, "effective_until", None)
+            if eff_until is not None and query_epoch is not None and eff_until < query_epoch:
+                continue
+            if not set(w.required_conditions).issubset(active_conditions):
+                continue
+            ant_lits = [_parse_signed_literal(a) for a in w.antecedents]
+            if any(ap == w.consequent for ap, _ in ant_lits):
+                continue
+            cons_lit = (w.consequent, w.consequent_polarity)
+            if all(lit in known for lit in ant_lits) and cons_lit not in derived:
+                derived.add(cons_lit)
+                known.add(cons_lit)
                 changed = True
     return derived
 
@@ -229,15 +287,16 @@ def _compute_grounded_derived_predicates(
 def is_eligible_for_arbitration(
     premise: Premise,
     *,
-    eligible_predicates: AbstractSet[str] | None = None,
+    eligible_literals: AbstractSet[tuple[str, bool]] | None = None,
 ) -> bool:
     """Fail-closed eligibility check for normative conflict arbitration.
 
     - Source-grounded premises (`PRATYAKSHA_DIRECT` or `SHABDA_AXIOM`) MUST carry an
       explicit `pratyaksha_verified is True` receipt.
     - Inferred or analogical premises (`ANUMANA_INFERRED` or `UPAMANA_ANALOGY`) enter
-      normative arbitration ONLY when explicitly backed by verified antecedents
-      (`premise.predicate in eligible_predicates`) and not failed (`pratyaksha_verified is not False`).
+      normative arbitration ONLY when the exact signed pair `(premise.predicate,
+      premise.polarity)` is present in `eligible_literals` (derived from verified
+      antecedents under active conditions) and `pratyaksha_verified is not False`.
     - All other premises are routed to `unverified_passthrough` and can never defeat a
       verified rule.
     """
@@ -245,7 +304,10 @@ def is_eligible_for_arbitration(
         return premise.pratyaksha_verified is True
     if premise.pratyaksha_verified is False:
         return False
-    return eligible_predicates is not None and premise.predicate in eligible_predicates
+    return (
+        eligible_literals is not None
+        and (premise.predicate, premise.polarity) in eligible_literals
+    )
 
 
 def _has_explicit_negation_pair(c1: frozenset[str], c2: frozenset[str]) -> bool:
@@ -361,7 +423,7 @@ def resolve_mimamsa_conflicts(
     query_scope: SyadvadaScope | None = None,
     custom_tier_order: Sequence[JaiminiTier] | Mapping[JaiminiTier, int] | None = None,
     warrants: Sequence[UniversalWarrant] | None = None,
-    eligible_predicates: AbstractSet[str] | None = None,
+    eligible_literals: AbstractSet[tuple[str, bool]] | None = None,
 ) -> MimamsaResolutionResult:
     """Resolve conflicts among premises using Gunapradhana, Jaimini 6-tier, and Syadvada.
 
@@ -390,14 +452,16 @@ def resolve_mimamsa_conflicts(
     # Fail-closed: unverified or unchecked source-grounded premises (and unbacked
     # ANUMANA_INFERRED / UPAMANA_ANALOGY premises) cannot participate in conflict
     # arbitration or defeat verified rules.
-    backed_predicates = _compute_grounded_derived_predicates(premises, warrants)
-    if eligible_predicates is not None:
-        backed_predicates |= set(eligible_predicates)
+    backed_literals = _compute_grounded_derived_literals(
+        premises, warrants, query_scope=query_scope
+    )
+    if eligible_literals is not None:
+        backed_literals |= set(eligible_literals)
 
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if not is_eligible_for_arbitration(p, eligible_predicates=backed_predicates):
+        if not is_eligible_for_arbitration(p, eligible_literals=backed_literals):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)
@@ -578,7 +642,7 @@ def resolve_western_canons(
     *,
     query_scope: SyadvadaScope | None = None,
     warrants: Sequence[UniversalWarrant] | None = None,
-    eligible_predicates: AbstractSet[str] | None = None,
+    eligible_literals: AbstractSet[tuple[str, bool]] | None = None,
 ) -> MimamsaResolutionResult:
     """Resolve conflicts using ONLY Western legal canons (Arm 3 control):
 
@@ -586,14 +650,16 @@ def resolve_western_canons(
     2. Lex posterior: strictly later `scope.temporal_epoch` overrides earlier rule.
     Deliberately ignores Jaimini's 6-tier text/structural precedence hierarchy.
     """
-    backed_predicates = _compute_grounded_derived_predicates(premises, warrants)
-    if eligible_predicates is not None:
-        backed_predicates |= set(eligible_predicates)
+    backed_literals = _compute_grounded_derived_literals(
+        premises, warrants, query_scope=query_scope
+    )
+    if eligible_literals is not None:
+        backed_literals |= set(eligible_literals)
 
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if not is_eligible_for_arbitration(p, eligible_predicates=backed_predicates):
+        if not is_eligible_for_arbitration(p, eligible_literals=backed_literals):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)
