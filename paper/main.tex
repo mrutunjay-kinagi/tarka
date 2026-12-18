@@ -10,8 +10,22 @@
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \usepackage{hyperref}
 \usepackage{enumitem}
+
+\definecolor{tarkaNavy}{HTML}{1B3B6F}
+\definecolor{tarkaTeal}{HTML}{1E7A7A}
+\definecolor{tarkaAmber}{HTML}{D97706}
+\definecolor{tarkaSlate}{HTML}{5A6878}
+\definecolor{tarkaCoral}{HTML}{C0483E}
+\definecolor{tarkaBgBlue}{HTML}{EEF4FA}
+\definecolor{tarkaBgTeal}{HTML}{EDF7F6}
+\definecolor{tarkaBgAmber}{HTML}{FEF6E7}
+\definecolor{tarkaBgSlate}{HTML}{F3F5F8}
 
 \hypersetup{
   colorlinks=true,
@@ -96,7 +110,113 @@ The \texttt{panini-neuro-symbolic-ai} project~\cite{raghav2025panini} showed on 
 % ============================================================================
 \section{Formal Architecture and Post-Review Hardening}
 % ============================================================================
-Given a natural-language claim $q$ and raw text blocks $\mathcal{D} = \{s_i \mapsto T_i\}$ (or a symbolic rewrite specification), \textsc{Tarka} executes a deterministic three-stage pipeline.
+Given a natural-language claim $q$ and raw text blocks $\mathcal{D} = \{s_i \mapsto T_i\}$ (or a symbolic rewrite specification), \textsc{Tarka} executes a deterministic three-stage pipeline (Figure~\ref{fig:arch}).
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  stage/.style={
+    rectangle, rounded corners=4pt, draw=#1, fill=#1!8,
+    line width=0.9pt, text width=3.55cm, align=left,
+    inner sep=6pt, minimum height=2.25cm
+  },
+  substage/.style={
+    rectangle, rounded corners=3.5pt, draw=#1, fill=#1!8,
+    line width=0.9pt, text width=4.35cm, align=left,
+    inner sep=5.5pt
+  },
+  arr/.style={-{Stealth[length=6pt,width=4.5pt]}, line width=0.95pt, draw=tarkaSlate!85!black},
+  lbl/.style={font=\sffamily\scriptsize\bfseries, text=#1}
+]
+  % Stage 1
+  \node[stage=tarkaAmber] (s1) {%
+    {\color{tarkaAmber!85!black}\textbf{Stage 1: Extraction}}\\[3pt]
+    {\scriptsize
+    Pydantic v2 (\texttt{extra="forbid"})\\
+    $\bullet$ \texttt{declared\_predicates} ($\mathcal{P}$)\\
+    $\bullet$ \texttt{LiteralRef} \& \texttt{SourceBlockAudit}\\
+    $\bullet$ \texttt{snake\_case} canonicalizer
+    }
+  };
+
+  % Stage 2a
+  \node[stage=tarkaTeal, right=0.85cm of s1] (s2a) {%
+    {\color{tarkaTeal!90!black}\textbf{Stage 2a: Grounding}}\\[3pt]
+    {\scriptsize
+    \texttt{source\_span\_grounding}\\
+    $\bullet$ Exact / $\ge 0.95$ token span match\\
+    $\bullet$ Requires \texttt{pratyaksha\_verified}\\
+    \hspace*{0.7em}\texttt{= True} receipt (fail-closed)
+    }
+  };
+
+  % Stage 2c-i (center anchor in symbolic core)
+  \node[substage=tarkaNavy, right=1.15cm of s2a] (s2c1) {%
+    {\color{tarkaNavy}\textbf{Stage 2c-i: Z3 SMT Verifier}} {\scriptsize(\texttt{nyaya\_z3.py})}\\[2pt]
+    {\scriptsize Entailment under warrants, \emph{Tarka} ($\neg p^\star$), 5 operational diagnostics}
+  };
+
+  % Stage 2b (above Z3)
+  \node[substage=tarkaNavy, above=0.45cm of s2c1] (s2b) {%
+    {\color{tarkaNavy}\textbf{Stage 2b: Precedence}} {\scriptsize(\texttt{mimamsa.py})}\\[2pt]
+    {\scriptsize \texttt{exclusive\_groups} $\to$ Gu\d{n}apradh\={a}na $\to$ Jaimini 6-tier arbitration}
+  };
+
+  % Stage 2c-ii (below Z3)
+  \node[substage=tarkaNavy, below=0.45cm of s2c1] (s2c2) {%
+    {\color{tarkaNavy}\textbf{Stage 2c-ii: Rewrite Verifier}} {\scriptsize(\texttt{panini\_verifier.py})}\\[2pt]
+    {\scriptsize Two-phase \texttt{PHASE\_1} $\to$ \texttt{PHASE\_2\_LINEAR} (\emph{asiddha} masking)}
+  };
+
+  % Stage 3
+  \node[stage=tarkaSlate, right=1.15cm of s2c1] (s3) {%
+    {\color{tarkaSlate!95!black}\textbf{Stage 3: $(T,F)$ Gate}}\\[3pt]
+    {\scriptsize
+    $\bullet$ \texttt{SUPPORTED} / \texttt{REFUTED}\\
+    $\bullet$ \texttt{CONDITIONAL\_CONFLICT}\\
+    $\bullet$ \texttt{INSUFFICIENT\_ABSTAIN}\\
+    $\bullet$ SDK \& \texttt{tarka-mcp} service
+    }
+  };
+
+  % Background grouping box for Deterministic Symbolic Core
+  \begin{scope}[on background layer]
+    \node[
+      draw=tarkaNavy!55, dashed, line width=0.8pt, rounded corners=6pt,
+      fill=tarkaBgBlue!65, inner sep=8pt, fit=(s2b)(s2c1)(s2c2),
+      label={[lbl=tarkaNavy]above:Deterministic Symbolic Core (Zero LLM Calls)}
+    ] (corebox) {};
+  \end{scope}
+
+  % Arrows
+  \draw[arr] (s1.east) -- (s2a.west);
+
+  % Branch from Stage 2a to Stage 2b (claims/policies) and Stage 2c-ii (rewrites)
+  \coordinate (b1) at ($(s2a.east)!0.48!(s2c1.west)$);
+  \draw[line width=0.95pt, draw=tarkaSlate!85!black] (s2a.east) -- (b1);
+  \draw[arr] (b1) |- (s2b.west);
+  \draw[arr] (b1) |- (s2c2.west);
+
+  % Stage 2b feeds Stage 2c-i
+  \draw[arr] (s2b.south) -- (s2c1.north);
+
+  % Stage 2c-i and Stage 2c-ii merge into Stage 3
+  \coordinate (b2) at ($(s2c1.east)!0.52!(s3.west)$);
+  \draw[line width=0.95pt, draw=tarkaSlate!85!black] (s2c1.east) -- (b2);
+  \draw[line width=0.95pt, draw=tarkaSlate!85!black] (s2c2.east) -| (b2);
+  \draw[arr] (b2) -- (s3.west);
+
+  % Subtle bottom role tags
+  \node[font=\sffamily\scriptsize\itshape, text=tarkaAmber!85!black, below=0.25cm of s1] {Neural (Single LLM Call)};
+  \node[font=\sffamily\scriptsize\itshape, text=tarkaTeal!90!black, below=0.25cm of s2a] {Span Verification};
+  \node[font=\sffamily\scriptsize\itshape, text=tarkaSlate!95!black, below=0.25cm of s3] {Auditable JSON Receipt};
+\end{tikzpicture}%
+}
+\caption{End-to-end \textsc{Tarka} verification and arbitration pipeline. A single schema-constrained LLM call extracts canonical symbols and verbatim spans (Stage~1); all downstream span grounding (Stage~2a), policy arbitration and formal checking (Stages~2b/2c), and four-state $(T,F)$ disposition gating (Stage~3) execute deterministically in Python and Z3.}
+\label{fig:arch}
+\end{figure}
 
 \subsection{Stage 1: Symbol-Table-Enforced Structured Extraction}
 Using strict Pydantic v2 JSON schemas (\texttt{extra="forbid"}) passed via \texttt{response\_\allowbreak json\_\allowbreak schema}, the LLM emits \texttt{declared\_\allowbreak predicates} ($\mathcal{P}$) and \texttt{declared\_\allowbreak conditions} ($\mathcal{C}$) first, locks \texttt{target\_\allowbreak polarity=True} deterministically to prevent double-negation bugs, emits per-block \texttt{SourceBlockAudit} coverage entries, and represents conditional warrants as typed \texttt{LiteralRef(predicate, polarity)} objects. A Python canonicalizer normalizes symbols to \texttt{snake\_case}, snaps near-exact variants ($\ge 0.80$ Jaccard) to $\mathcal{P}$, and strips undeclared prose from warrant conditions. Following peer-review auditing, all benchmark-specific example strings were removed from Stage-1 system prompts so prompts contain strictly domain-general instructions.
@@ -146,7 +266,97 @@ We explicitly report \texttt{ProbeAcc}, \texttt{CtrlAcc}, and $|\text{Gap}| = |\
 % ============================================================================
 \section{Results, Zero-Cost Ordering Ablation, and Diagnostics}
 % ============================================================================
-Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ clusters); Table~\ref{tab:panini} presents \texttt{Panini-StateBench} ($n=20$, $k=10$ pairs) and the 3-arm pooled summary across all 5 suites ($n=150$, $k=120$ clusters); Table~\ref{tab:persuite} gives per-suite results; Table~\ref{tab:bootstrap} lists cluster-aware 95\% CIs; and Tables~\ref{tab:conflicts_cat}--\ref{tab:ablation} break down \texttt{conflicts} v2 categories and our zero-cost offline ordering ablation.
+Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ clusters); Table~\ref{tab:panini} presents \texttt{Panini-StateBench} ($n=20$, $k=10$ pairs) and the 3-arm pooled summary across all 5 suites ($n=150$, $k=120$ clusters); Table~\ref{tab:persuite} gives per-suite results; Table~\ref{tab:bootstrap} lists cluster-aware 95\% CIs; and Tables~\ref{tab:conflicts_cat}--\ref{tab:ablation} break down \texttt{conflicts} v2 categories and our zero-cost offline ordering ablation. Figure~\ref{fig:results} visually summarizes per-suite accuracy alongside the exact-replay ordering ablation.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.55\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=1.8pt,
+  bar width=6.2pt,
+  width=\linewidth,
+  height=5.7cm,
+  ymin=0, ymax=1.18,
+  ytick={0,0.2,0.4,0.6,0.8,1.0},
+  ylabel={Accuracy},
+  ylabel style={font=\small},
+  ymajorgrids=true,
+  grid style={dashed, gray!35},
+  enlarge x limits=0.14,
+  xtick={1,2,3,4,5},
+  xticklabels={\texttt{vyapti}, \texttt{sat}, \texttt{conflicts}, \texttt{scifact}, \texttt{panini}},
+  xticklabel style={font=\scriptsize, rotate=18, anchor=east},
+  yticklabel style={font=\scriptsize},
+  title={\small\textbf{(a) Per-Suite Held-Out Accuracy ($n=150$)}},
+  title style={yshift=2pt},
+  legend style={
+    at={(0.5,0.97)}, anchor=north,
+    legend columns=3,
+    font=\scriptsize,
+    fill=white, fill opacity=0.92, text opacity=1,
+    draw=gray!35, inner sep=2pt,
+    /tikz/every even column/.append style={column sep=4pt}
+  }
+]
+  \addplot[fill=tarkaSlate!70, draw=tarkaSlate!95!black] coordinates {
+    (1,0.775) (2,0.667) (3,0.833) (4,0.900) (5,0.800)
+  };
+  \addplot[fill=tarkaAmber!78, draw=tarkaAmber!90!black] coordinates {
+    (1,0.800) (2,0.767) (3,0.667) (4,0.900) (5,0.500)
+  };
+  \addplot[fill=tarkaNavy!88, draw=tarkaNavy] coordinates {
+    (1,0.750) (2,1.000) (3,0.733) (4,0.867) (5,0.900)
+  };
+  \legend{\texttt{arm1\_cot}, \texttt{arm2\_graph}, \texttt{arm5\_tarka}}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.43\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=15pt,
+  bar shift=0pt,
+  width=\linewidth,
+  height=5.7cm,
+  ymin=0, ymax=1.18,
+  ytick={0,0.2,0.4,0.6,0.8,1.0},
+  ymajorgrids=true,
+  grid style={dashed, gray!35},
+  enlarge x limits=0.16,
+  xtick={1,2,3,4,5},
+  xticklabels={Canon 6T, Fair 4T, Rand (20), Flat, Src Rank},
+  xticklabel style={font=\scriptsize, rotate=22, anchor=east},
+  yticklabel style={font=\scriptsize},
+  title={\small\textbf{(b) Ordering Ablation (\texttt{conflicts} v2)}},
+  title style={yshift=2pt}
+]
+  \addplot[fill=tarkaNavy!88, draw=tarkaNavy] coordinates {(1,0.733)};
+  \addplot[fill=tarkaTeal!80, draw=tarkaTeal!95!black] coordinates {(2,0.733)};
+  \addplot[
+    fill=tarkaAmber!78, draw=tarkaAmber!90!black,
+    error bars/.cd, y dir=both, y explicit,
+    error bar style={line width=0.9pt, color=black},
+    error mark options={rotate=90, mark size=3pt, line width=0.9pt}
+  ] coordinates {(3,0.563) +- (0,0.165)};
+  \addplot[fill=tarkaSlate!65, draw=tarkaSlate!95!black] coordinates {(4,0.500)};
+  \addplot[fill=tarkaCoral!78, draw=tarkaCoral!95!black] coordinates {(5,0.367)};
+
+  \node[above=1pt, font=\scriptsize] at (axis cs:1,0.733) {0.733};
+  \node[above=1pt, font=\scriptsize] at (axis cs:2,0.733) {0.733};
+  \node[above=2pt, font=\scriptsize] at (axis cs:3,0.728) {0.563};
+  \node[above=1pt, font=\scriptsize] at (axis cs:4,0.500) {0.500};
+  \node[above=1pt, font=\scriptsize] at (axis cs:5,0.367) {0.367};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{\textbf{(a)} Per-suite untouched held-out accuracy across all five benchmarks ($n=150$, Tables~\ref{tab:panini}--\ref{tab:persuite}; \texttt{arm2\_graph} denotes \texttt{arm2\_generic\_graph}). \textbf{(b)} Zero-cost offline ordering ablation over \texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v2.json} ($n=30$, 30/30 exact replay, Table~\ref{tab:ablation}): Canonical 6-tier (\texttt{Canon 6T}) and Fair Western 4-tier (\texttt{Fair 4T}) tie at 0.733, outperforming 20 random permutations (\texttt{Rand (20)}, $0.563 \pm 0.165$ SD error bar), flat ordering (\texttt{Flat}, 0.500), and naive source-document ranking (\texttt{Src Rank}, 0.367).}
+\label{fig:results}
+\end{figure}
 
 \begin{table*}[t]
 \centering
