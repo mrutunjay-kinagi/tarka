@@ -22,6 +22,8 @@ def _grounded_premise(
     *,
     pramana: PramanaType = PramanaType.PRATYAKSHA_DIRECT,
     temporal_epoch: int | None = None,
+    effective_until: int | None = None,
+    revoked: bool = False,
     conditions: frozenset[str] = frozenset(),
     pratyaksha_verified: bool | None = True,
     verbatim_quote: str | None = "verified span",
@@ -36,6 +38,8 @@ def _grounded_premise(
             domain="logic",
             conditions=conditions,
             temporal_epoch=temporal_epoch,
+            effective_until=effective_until,
+            revoked=revoked,
         ),
         verbatim_quote=verbatim_quote,
         source_id="src1",
@@ -233,9 +237,7 @@ def test_savyabhichara_erratic_counterexample_and_upadhi() -> None:
     assert HetvabhasaFlag.SAVYABHICHARA_ERRATIC in res_upadhi.hetvabhasa_flags
 
 
-def test_kalaatita_mistimed_expired_and_superseded_epoch() -> None:
-    # Expired relative to query_scope.temporal_epoch
-    premises = [_grounded_premise("p_old", "legacy_token_valid", True, temporal_epoch=2020)]
+def test_kalaatita_mistimed_expired_revoked_and_standing_policy() -> None:
     warrants = [
         UniversalWarrant(
             id="w1",
@@ -244,14 +246,68 @@ def test_kalaatita_mistimed_expired_and_superseded_epoch() -> None:
             consequent_polarity=True,
         )
     ]
+    # 1. Explicit effective_until < query_epoch -> KALAATITA_MISTIMED
+    p_expired = _grounded_premise(
+        "p_old",
+        "legacy_token_valid",
+        True,
+        temporal_epoch=2020,
+        effective_until=2020,
+    )
     res = verify_nyaya_z3(
-        premises,
+        [p_expired],
         warrants,
         ("allow_login", True),
         query_scope=SyadvadaScope(domain="security", temporal_epoch=2026),
     )
     assert res.entails_target is False
     assert HetvabhasaFlag.KALAATITA_MISTIMED in res.hetvabhasa_flags
+    assert decide_verdict(nyaya_result=res).verdict == VerdictState.INSUFFICIENT_ABSTAIN
+
+    # 2. Explicitly revoked premise -> KALAATITA_MISTIMED
+    p_revoked = _grounded_premise(
+        "p_rev", "legacy_token_valid", True, temporal_epoch=2025, revoked=True
+    )
+    res_rev = verify_nyaya_z3(
+        [p_revoked],
+        warrants,
+        ("allow_login", True),
+        query_scope=SyadvadaScope(domain="security", temporal_epoch=2026),
+    )
+    assert res_rev.entails_target is False
+    assert HetvabhasaFlag.KALAATITA_MISTIMED in res_rev.hetvabhasa_flags
+
+    # 3. Standing older policy (temporal_epoch=2023, effective_until=None, revoked=False)
+    #    is NOT expired merely because 2023 < 2026!
+    p_standing = _grounded_premise("p_2023", "legacy_token_valid", True, temporal_epoch=2023)
+    res_standing = verify_nyaya_z3(
+        [p_standing],
+        warrants,
+        ("allow_login", True),
+        query_scope=SyadvadaScope(domain="security", temporal_epoch=2026),
+    )
+    assert res_standing.entails_target is True
+    assert HetvabhasaFlag.KALAATITA_MISTIMED not in res_standing.hetvabhasa_flags
+    assert decide_verdict(nyaya_result=res_standing).verdict == VerdictState.SUPPORTED
+
+
+def test_fail_closed_grounding_rejects_unverified_none_even_with_quote() -> None:
+    """Premise with pratyaksha_verified=None and non-empty quote MUST fail closed."""
+    p_unchecked = _grounded_premise(
+        "p_unchecked",
+        "smoke",
+        True,
+        pramana=PramanaType.PRATYAKSHA_DIRECT,
+        pratyaksha_verified=None,
+        verbatim_quote="Dense smoke rises from the hill.",
+    )
+    res = verify_nyaya_z3(
+        [p_unchecked],
+        [UniversalWarrant(id="w1", antecedents=["smoke"], consequent="fire", consequent_polarity=True)],
+        ("fire", True),
+    )
+    assert res.entails_target is False
+    assert HetvabhasaFlag.SADHYASAMA_UNPROVED in res.hetvabhasa_flags
     assert decide_verdict(nyaya_result=res).verdict == VerdictState.INSUFFICIENT_ABSTAIN
 
 

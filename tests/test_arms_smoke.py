@@ -14,6 +14,7 @@ from tarka.eval.metrics import (
     compute_accuracy,
     compute_arm_metrics,
     compute_macro_f1,
+    pair_cluster_key,
     paired_bootstrap_ci,
 )
 from tarka.extractors.llm_client import MockLLMClient
@@ -123,3 +124,29 @@ def test_cli_test_symbolic_and_run_eval(tmp_path: Path) -> None:
     assert data["suite"] == "conflicts"
     assert data["n_items"] == 10
     assert data["metrics"]["arm5_tarka"]["accuracy"] == 1.0
+
+
+def test_cluster_pair_aware_bootstrap_and_abs_probe_gap() -> None:
+    assert pair_cluster_key("SAV-01") == "SAV-01"
+    assert pair_cluster_key("SAV-01-C") == "SAV-01"
+    assert pair_cluster_key("vyapti:SAV-01-C") == "vyapti:SAV-01"
+    assert pair_cluster_key("panini_003_valid") == "panini_003"
+    assert pair_cluster_key("panini_003_probe") == "panini_003"
+
+    items = load_benchmark_suite("panini", limit=10, allow_remote=False)
+    res = run_evaluation(items, MockLLMClient(), arm_names=["arm1_cot", "arm5_tarka"])
+    m5 = compute_arm_metrics("arm5_tarka", res["arm5_tarka"])
+    assert m5.probe_accuracy == 1.0
+    assert m5.control_accuracy == 1.0
+    assert m5.abs_probe_gap == 0.0
+
+    ci = paired_bootstrap_ci(
+        res["arm5_tarka"],
+        res["arm1_cot"],
+        metric_fn=compute_accuracy,
+        metric_name="accuracy",
+        n_resamples=200,
+        cluster_aware=True,
+    )
+    assert ci.cluster_aware is True
+    assert ci.n_clusters == 5  # 10 items = 5 matched (valid, probe) pairs

@@ -55,18 +55,14 @@ def _z3_lit(sym_table: dict[str, z3.BoolRef], predicate: str, polarity: bool) ->
 
 
 def _is_premise_grounded(premise: Premise) -> bool:
-    """Determine if a premise is epistemically grounded via verified text span.
+    """Determine if a premise is grounded via an explicit span-verification receipt.
 
-    Both PRATYAKSHA_DIRECT and SHABDA_AXIOM require verified textual grounding
-    (closing the unquoted SHABDA_AXIOM escape hatch).
+    Fail-closed: BOTH `PRATYAKSHA_DIRECT` and `SHABDA_AXIOM` premises MUST carry an
+    explicit `pratyaksha_verified is True` receipt (e.g. from `verify_premises_pratyaksha`).
+    A non-empty `verbatim_quote` with `pratyaksha_verified is None` is NOT trusted.
     """
     if premise.pramana in {PramanaType.PRATYAKSHA_DIRECT, PramanaType.SHABDA_AXIOM}:
-        if premise.pratyaksha_verified is False:
-            return False
-        if premise.pratyaksha_verified is True:
-            return True
-        # If pratyaksha_check was not explicitly invoked, require a non-empty verbatim quote
-        return bool(premise.verbatim_quote and premise.verbatim_quote.strip())
+        return premise.pratyaksha_verified is True
     # ANUMANA_INFERRED and UPAMANA_ANALOGY are not self-grounding axioms
     return False
 
@@ -253,9 +249,17 @@ def _verify_nyaya_z3_unlocked(
     # ------------------------------------------------------------------
     # 2. Temporal validity check (KALAATITA_MISTIMED)
     # ------------------------------------------------------------------
-    # Determine latest valid epoch per predicate among grounded candidates
+    # Determine latest valid epoch per predicate among non-revoked, non-expired candidates
     max_epoch_by_pred: dict[str, int] = {}
     for p in grounded_candidates:
+        if p.scope.revoked:
+            continue
+        if (
+            p.scope.effective_until is not None
+            and query_epoch is not None
+            and p.scope.effective_until < query_epoch
+        ):
+            continue
         ep = p.scope.temporal_epoch
         if ep is not None and (query_epoch is None or ep <= query_epoch):
             prev = max_epoch_by_pred.get(p.predicate)
@@ -268,27 +272,30 @@ def _verify_nyaya_z3_unlocked(
 
     for p in grounded_candidates:
         ep = p.scope.temporal_epoch
+        eff_until = p.scope.effective_until
         is_mistimed = False
         reason = ""
-        if ep is not None:
-            if query_epoch is not None and ep < query_epoch:
-                is_mistimed = True
-                reason = (
-                    f"Premise '{p.id}' ({p.predicate}) has expired temporal_epoch={ep} "
-                    f"< query temporal_epoch={query_epoch}"
-                )
-            elif query_epoch is not None and ep > query_epoch:
-                is_mistimed = True
-                reason = (
-                    f"Premise '{p.id}' ({p.predicate}) has future temporal_epoch={ep} "
-                    f"> query temporal_epoch={query_epoch}"
-                )
-            elif p.predicate in max_epoch_by_pred and ep < max_epoch_by_pred[p.predicate]:
-                is_mistimed = True
-                reason = (
-                    f"Premise '{p.id}' ({p.predicate}) at temporal_epoch={ep} is "
-                    f"superseded by epoch {max_epoch_by_pred[p.predicate]}"
-                )
+        if p.scope.revoked:
+            is_mistimed = True
+            reason = f"Premise '{p.id}' ({p.predicate}) has been explicitly revoked"
+        elif eff_until is not None and query_epoch is not None and eff_until < query_epoch:
+            is_mistimed = True
+            reason = (
+                f"Premise '{p.id}' ({p.predicate}) expired at effective_until={eff_until} "
+                f"< query temporal_epoch={query_epoch}"
+            )
+        elif ep is not None and query_epoch is not None and ep > query_epoch:
+            is_mistimed = True
+            reason = (
+                f"Premise '{p.id}' ({p.predicate}) has future temporal_epoch={ep} "
+                f"> query temporal_epoch={query_epoch}"
+            )
+        elif ep is not None and p.predicate in max_epoch_by_pred and ep < max_epoch_by_pred[p.predicate]:
+            is_mistimed = True
+            reason = (
+                f"Premise '{p.id}' ({p.predicate}) at temporal_epoch={ep} is "
+                f"superseded by epoch {max_epoch_by_pred[p.predicate]}"
+            )
 
         if is_mistimed:
             mistimed_premises.append(p)

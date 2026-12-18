@@ -1,18 +1,20 @@
-"""Evaluation metrics and paired bootstrap 95% confidence intervals for Tarka.
+"""Evaluation metrics and cluster/pair-aware paired bootstrap 95% CIs for Tarka.
 
 Computes:
-  - Accuracy & Macro-F1 across 4-state Catuskoti verdicts
-  - Probe-vs-Control Confusion Gap (control_accuracy - probe_accuracy)
-  - Unsupported Assertion Rate (assertive verdicts lacking verified Pratyaksha span)
+  - Accuracy & Macro-F1 across 4-state evidence-disposition verdicts
+  - Probe accuracy, Control accuracy, signed Probe-vs-Control Gap, and |ProbeGap|
+  - Unverified Span Rate (assertive verdicts lacking a verified verbatim source span)
   - Contradiction Preservation F1 (CONDITIONAL_CONFLICT F1)
-  - Calibration: Expected Calibration Error (ECE) & Brier Score
+  - Calibration: Expected Calibration Error (ECE) & Binary Confidence Brier Score
   - Selective prediction: Precision & Coverage at >= 0.95 confidence
   - Cost overhead: Mean tokens & mean latency (ms)
-  - Paired bootstrap 95% CIs comparing candidate arms against a reference arm
+  - Cluster/pair-aware paired bootstrap 95% CIs (grouping matched probe/control or
+    valid/leak pairs by base pair ID before resampling)
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 import numpy as np
@@ -37,10 +39,11 @@ class ArmMetrics(BaseModel):
     probe_accuracy: float | None
     control_accuracy: float | None
     probe_control_confusion_gap: float | None
-    unsupported_assertion_rate: float
+    abs_probe_gap: float | None = None
+    unsupported_assertion_rate: float  # Display label: Unverified Span Rate
     contradiction_preservation_f1: float | None
     ece: float
-    brier_score: float
+    brier_score: float  # Display label: Binary Conf Brier
     precision_at_95_conf: float | None
     coverage_at_95_conf: float
     mean_tokens: float
@@ -48,7 +51,7 @@ class ArmMetrics(BaseModel):
 
 
 class PairedBootstrapResult(BaseModel):
-    """Paired bootstrap 95% CI for metric(arm_a) - metric(arm_b)."""
+    """Paired (cluster/pair-aware) bootstrap 95% CI for metric(arm_a) - metric(arm_b)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -59,6 +62,22 @@ class PairedBootstrapResult(BaseModel):
     ci_low: float
     ci_high: float
     n_resamples: int
+    n_clusters: int | None = None
+    cluster_aware: bool = True
+
+
+_PAIR_SUFFIX_RE = re.compile(r"(?:-C|_valid|_probe|_control)$")
+
+
+def pair_cluster_key(item_id: str) -> str:
+    """Map matched probe/control or valid/leak item IDs to a shared base pair key.
+
+    Examples:
+      - 'SAV-01' and 'SAV-01-C' -> 'SAV-01'
+      - 'vyapti:SAV-01-C' -> 'vyapti:SAV-01'
+      - 'panini_001_valid' and 'panini_001_probe' -> 'panini_001'
+    """
+    return _PAIR_SUFFIX_RE.sub("", item_id)
 
 
 def compute_ece(confidences: np.ndarray, correctness: np.ndarray, n_bins: int = 10) -> float:
@@ -128,6 +147,7 @@ def compute_arm_metrics(arm: str, preds: list[ArmPrediction]) -> ArmMetrics:
             probe_accuracy=None,
             control_accuracy=None,
             probe_control_confusion_gap=None,
+            abs_probe_gap=None,
             unsupported_assertion_rate=0.0,
             contradiction_preservation_f1=None,
             ece=0.0,
@@ -148,6 +168,7 @@ def compute_arm_metrics(arm: str, preds: list[ArmPrediction]) -> ArmMetrics:
     confusion_gap = (
         (ctrl_acc - probe_acc) if (ctrl_acc is not None and probe_acc is not None) else None
     )
+    abs_gap = abs(confusion_gap) if confusion_gap is not None else None
 
     unsupported_rate = float(sum(1 for p in preds if p.unsupported_assertion) / n)
     contradiction_f1 = compute_contradiction_preservation_f1(preds)
@@ -172,6 +193,7 @@ def compute_arm_metrics(arm: str, preds: list[ArmPrediction]) -> ArmMetrics:
         probe_accuracy=probe_acc,
         control_accuracy=ctrl_acc,
         probe_control_confusion_gap=confusion_gap,
+        abs_probe_gap=abs_gap,
         unsupported_assertion_rate=unsupported_rate,
         contradiction_preservation_f1=contradiction_f1,
         ece=ece,
@@ -192,8 +214,14 @@ def paired_bootstrap_ci(
     n_resamples: int = 1000,
     confidence_level: float = 0.95,
     seed: int = 42,
+    cluster_aware: bool = True,
 ) -> PairedBootstrapResult:
-    """Compute paired bootstrap confidence interval for `metric(arm_a) - metric(arm_b)`."""
+    """Compute paired bootstrap 95% CI for `metric(arm_a) - metric(arm_b)`.
+
+    When `cluster_aware=True` (default), matched probe/control and valid/leak pairs
+    sharing a base pair ID (`pair_cluster_key`) are resampled together as intact clusters
+    so intra-pair dependence is respected.
+    """
     by_id_a = {p.item_id: p for p in arm_a_preds}
     by_id_b = {p.item_id: p for p in arm_b_preds}
     common_ids = sorted(set(by_id_a.keys()) & set(by_id_b.keys()))
@@ -204,13 +232,26 @@ def paired_bootstrap_ci(
     aligned_b = [by_id_b[cid] for cid in common_ids]
     point_delta = metric_fn(aligned_a) - metric_fn(aligned_b)
 
+    clusters: list[list[int]] = []
+    if cluster_aware:
+        cluster_map: dict[str, list[int]] = {}
+        for idx, cid in enumerate(common_ids):
+            cluster_map.setdefault(pair_cluster_key(cid), []).append(idx)
+        clusters = [cluster_map[k] for k in sorted(cluster_map.keys())]
+    else:
+        clusters = [[idx] for idx in range(len(common_ids))]
+
     rng = np.random.default_rng(seed)
-    n = len(common_ids)
+    n_clusters = len(clusters)
     deltas = np.empty(n_resamples, dtype=float)
     for r in range(n_resamples):
-        idxs = rng.integers(0, n, size=n)
-        sample_a = [aligned_a[int(i)] for i in idxs]
-        sample_b = [aligned_b[int(i)] for i in idxs]
+        chosen_clusters = rng.integers(0, n_clusters, size=n_clusters)
+        sample_a: list[ArmPrediction] = []
+        sample_b: list[ArmPrediction] = []
+        for c_idx in chosen_clusters:
+            for item_idx in clusters[int(c_idx)]:
+                sample_a.append(aligned_a[item_idx])
+                sample_b.append(aligned_b[item_idx])
         deltas[r] = metric_fn(sample_a) - metric_fn(sample_b)
 
     alpha = 1.0 - confidence_level
@@ -227,4 +268,6 @@ def paired_bootstrap_ci(
         ci_low=ci_low,
         ci_high=ci_high,
         n_resamples=n_resamples,
+        n_clusters=n_clusters,
+        cluster_aware=cluster_aware,
     )

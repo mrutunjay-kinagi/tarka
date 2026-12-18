@@ -147,7 +147,9 @@ def test_symbolic() -> None:
     )
 
     p_old = p_ok.model_copy(
-        update={"scope": SyadvadaScope(domain="logic", temporal_epoch=2020)}
+        update={
+            "scope": SyadvadaScope(domain="logic", temporal_epoch=2020, effective_until=2020)
+        }
     )
     res_time = verify_nyaya_z3(
         [p_old],
@@ -362,14 +364,15 @@ def run_eval(
     table.add_column("Arm", style="cyan", no_wrap=True)
     table.add_column("Acc", justify="right", no_wrap=True)
     table.add_column("Macro-F1", justify="right", no_wrap=True)
-    table.add_column("ProbeGap", justify="right", no_wrap=True)
-    table.add_column("Unsup", justify="right", no_wrap=True)
+    table.add_column("ProbeAcc", justify="right", no_wrap=True)
+    table.add_column("CtrlAcc", justify="right", no_wrap=True)
+    table.add_column("|Gap|", justify="right", no_wrap=True)
+    table.add_column("UnverifSpan", justify="right", no_wrap=True)
     table.add_column("ConfF1", justify="right", no_wrap=True)
     table.add_column("ECE", justify="right", no_wrap=True)
-    table.add_column("Brier", justify="right", no_wrap=True)
+    table.add_column("BinBrier", justify="right", no_wrap=True)
     table.add_column("P@0.95", justify="right", no_wrap=True)
     table.add_column("Tok", justify="right", no_wrap=True)
-    table.add_column("ms", justify="right", no_wrap=True)
 
     for arm_name in arm_names:
         m = metrics_by_arm[arm_name]
@@ -377,14 +380,15 @@ def run_eval(
             arm_name,
             f"{m.accuracy:.3f}",
             f"{m.macro_f1:.3f}",
-            _fmt_opt(m.probe_control_confusion_gap),
+            _fmt_opt(m.probe_accuracy),
+            _fmt_opt(m.control_accuracy),
+            _fmt_opt(m.abs_probe_gap),
             f"{m.unsupported_assertion_rate:.3f}",
             _fmt_opt(m.contradiction_preservation_f1),
             f"{m.ece:.3f}",
             f"{m.brier_score:.3f}",
             _fmt_opt(m.precision_at_95_conf),
             f"{m.mean_tokens:.1f}",
-            f"{m.mean_latency_ms:.2f}",
         )
     console.print(table)
 

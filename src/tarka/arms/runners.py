@@ -183,6 +183,8 @@ def canonicalize_stage1_extraction(
         domain=_norm_symbol(raw.query_scope.domain) or "general",
         conditions=frozenset(q_conds),
         temporal_epoch=raw.query_scope.temporal_epoch,
+        effective_until=raw.query_scope.effective_until,
+        revoked=raw.query_scope.revoked,
         authority_rank=raw.query_scope.authority_rank,
     )
 
@@ -207,6 +209,8 @@ def canonicalize_stage1_extraction(
                         domain=_norm_symbol(p.scope.domain) or "general",
                         conditions=frozenset(p_conds),
                         temporal_epoch=p.scope.temporal_epoch,
+                        effective_until=p.scope.effective_until,
+                        revoked=p.scope.revoked,
                         authority_rank=p.scope.authority_rank,
                     ),
                 }
@@ -297,6 +301,8 @@ def canonicalize_western_extraction(
                     domain=_norm_symbol(domain) or "general",
                     conditions=frozenset(r_conds),
                     temporal_epoch=r.temporal_epoch,
+                    effective_until=r.effective_until,
+                    revoked=r.revoked,
                 ),
                 verbatim_quote=r.verbatim_quote,
                 source_id=r.source_id,
@@ -482,27 +488,26 @@ def arm2_generic_graph(
 _WESTERN_EXTRACTION_SYSTEM_PROMPT = (
     "Extract a strict WesternCanonExtraction JSON object from the claim and sources.\n"
     "CRITICAL RULE — DO NOT RESOLVE CONFLICTS YOURSELF DURING EXTRACTION: Your sole role is "
-    "exhaustive, faithful extraction of ALL competing rules/headers/clauses across every source "
-    "block so the downstream deterministic solver performs arbitration.\n"
-    "1. FIRST populate `declared_predicates`: a closed list of concise, instantiated snake_case "
-    "propositional atoms (e.g. 'agent_permitted_delete_records', 'service_grants_api_access'). "
-    "Whenever two statements conflict over the same action/claim (e.g., a header says ENABLED "
-    "while the body says FORBIDDEN), map BOTH to the EXACT SAME predicate in `declared_predicates` "
-    "with opposing `polarity` (`true` vs `false`).\n"
-    "2. SECOND populate `declared_conditions`: ONLY genuine scope/context tags (e.g. 'production', "
-    "'breakglass_ticket', 'region_eu'). Leave `[]` when no scope conditions exist. NEVER put prose "
-    "justifications into conditions.\n"
-    "3. Set `target_predicate` to the exact positive proposition being tested (NEVER negate "
-    "target_predicate to match a refuted answer, and NEVER fabricate the target claim or an "
-    "unknown entity property as a rule).\n"
-    "4. Populate `source_block_audits` with ONE entry for EVERY `[source_id]` block in SOURCES, "
-    "checking whether it contains a header/title claim and/or an operative/context rule, and listing "
-    "every `rule.id` extracted from that block.\n"
-    "5. Extract EVERY candidate obligation, permission, prohibition, header/title claim, or policy "
-    "from EVERY source block into `rules` using ONLY `declared_predicates` and `declared_conditions`. "
-    "BOTH `PRATYAKSHA_DIRECT` and `SHABDA_AXIOM` rules MUST carry an exact substring `verbatim_quote` "
-    "from `source_id`. Put universal `if-then` rules in `warrants`, NOT `rules`. Do NOT assign "
-    "structural text-hierarchy tiers (resolved strictly via lex specialis & lex posterior).\n"
+    "exhaustive, faithful extraction of all candidate assertions, rules, and clauses across every "
+    "source block so the downstream deterministic solver performs arbitration.\n"
+    "1. FIRST populate `declared_predicates`: a closed list of concise snake_case propositional "
+    "atoms representing the core claims and actions in the text. Whenever two statements express "
+    "opposing stances on the same proposition or action, map BOTH to the exact same predicate in "
+    "`declared_predicates` with opposing `polarity` (`true` vs `false`).\n"
+    "2. SECOND populate `declared_conditions`: ONLY genuine applicability or context qualifiers "
+    "(short snake_case tags). Leave `[]` when no qualifiers exist. NEVER put prose justifications "
+    "into conditions.\n"
+    "3. Set `target_predicate` to the positive proposition being tested (NEVER negate "
+    "`target_predicate` to match a refuted conclusion, and NEVER fabricate unstated facts as rules).\n"
+    "4. Populate `source_block_audits` with one entry for every `[source_id]` block in SOURCES, "
+    "recording whether it contains title/heading assertions and/or body assertions and listing every "
+    "`rule.id` extracted from that block.\n"
+    "5. Extract every candidate rule or factual assertion from every source block into `rules` "
+    "using ONLY `declared_predicates` and `declared_conditions`. Both `PRATYAKSHA_DIRECT` and "
+    "`SHABDA_AXIOM` rules MUST carry an exact substring `verbatim_quote` from `source_id`. Set "
+    "`effective_until` or `revoked=true` when a rule states an explicit expiration or revocation. "
+    "Put universal `if-then` rules in `warrants`, NOT `rules`. Do NOT assign structural "
+    "text-hierarchy tiers (resolved strictly via lex specialis & lex posterior).\n"
     "6. Extract each logical implication as a `TypedWarrant` with `antecedents: [{predicate, polarity}]` "
     "and `consequent: {predicate, polarity}` using ONLY `declared_predicates`, with `required_conditions` "
     "empty `[]` unless gated by an explicit tag in `declared_conditions`."
@@ -623,39 +628,37 @@ def arm3_western_canons(
 _IKS_EXTRACTION_SYSTEM_PROMPT = (
     "Extract a strict Stage1EpistemicExtraction JSON object from the claim and sources.\n"
     "CRITICAL RULE — DO NOT RESOLVE CONFLICTS YOURSELF DURING EXTRACTION: Never drop or pre-filter "
-    "a conflicting header, title, workflow context note, or general rule! Extract EVERY candidate "
-    "statement that expresses an obligation, permission, prohibition, capability invariant, or scope "
-    "condition from EVERY source block so the downstream deterministic Mimamsa solver arbitrates them.\n"
-    "1. FIRST populate `declared_predicates`: a closed list of concise, instantiated snake_case "
-    "propositional atoms (e.g. 'agent_permitted_delete_records', 'student_x_passed_exam'). Whenever "
-    "two statements across or within source blocks disagree on the same action (e.g., a section header "
-    "says FULL-AUTONOMY ENABLED while the operative clause says FORBIDDEN, or a functional invariant "
-    "disagrees with workflow context guidance), map BOTH statements to the EXACT SAME `predicate` "
-    "from `declared_predicates` with opposing `polarity` (`true` vs `false`).\n"
-    "2. SECOND populate `declared_conditions`: ONLY genuine scope/context tags (e.g. 'production', "
-    "'breakglass_ticket', 'region_eu', 'region_us'). Leave `[]` when no scope conditions apply. "
-    "NEVER put prose explanations, rule names, or tautologies into conditions.\n"
+    "a conflicting heading, general rule, or contextual statement. Extract every candidate statement "
+    "expressing a factual claim, obligation, permission, prohibition, capability constraint, or scope "
+    "condition from every source block so the downstream deterministic solver arbitrates them.\n"
+    "1. FIRST populate `declared_predicates`: a closed list of concise snake_case propositional "
+    "atoms representing the core propositions and actions in the text. Whenever two statements across "
+    "or within source blocks take opposing stances on the same proposition or action, map BOTH to the "
+    "exact same `predicate` from `declared_predicates` with opposing `polarity` (`true` vs `false`).\n"
+    "2. SECOND populate `declared_conditions`: ONLY genuine applicability or context qualifiers "
+    "(short snake_case tags). Leave `[]` when no qualifiers apply. NEVER put prose explanations, "
+    "rule names, or tautologies into conditions.\n"
     "3. Set `target_predicate` to the positive proposition asserted by the CLAIM (NEVER negate "
-    "`target_predicate` to match a refuted conclusion, and NEVER fabricate the target claim or an "
-    "unknown entity property as a Premise). Use `query_scope.domain='general'` unless two opposing "
-    "rules explicitly contrast domains.\n"
-    "4. Populate `source_block_audits` with ONE entry for EVERY `[source_id]` block in SOURCES, "
-    "recording whether that block contains a header/title claim (`has_header_or_title_claim`) and/or "
-    "an operative/context rule (`has_operative_or_context_claim`), and listing all `premise.id`s "
+    "`target_predicate` to match a refuted conclusion, and NEVER fabricate unstated facts as a "
+    "Premise). Use `query_scope.domain='general'` unless opposing rules explicitly contrast domains.\n"
+    "4. Populate `source_block_audits` with one entry for every `[source_id]` block in SOURCES, "
+    "recording whether that block contains title/heading assertions (`has_header_or_title_claim`) "
+    "and/or body assertions (`has_operative_or_context_claim`), and listing all `premise.id`s "
     "extracted from that block.\n"
-    "5. Extract EVERY candidate premise from EVERY source block into `premises`. BOTH "
+    "5. Extract every candidate premise from every source block into `premises`. Both "
     "`PRATYAKSHA_DIRECT` and `SHABDA_AXIOM` premises MUST carry an exact substring `verbatim_quote` "
-    "copied verbatim from `source_id` that directly states that claim/rule (universal `if-then` rules "
-    "belong in `warrants`, NOT `premises`). Assign `JaiminiTier` strictly by textual form:\n"
-    "   - `1` (`SHRUTI_EXPLICIT`): explicit binding operative clause / mandate\n"
-    "   - `2` (`LINGA_IMPLICATION`): functional / technical capability invariant\n"
-    "   - `3` (`VAKYA_SYNTAX`): conditional exception clause\n"
-    "   - `4` (`PRAKARANA_CONTEXT`): surrounding workflow / pipeline context guidance\n"
-    "   - `5` (`STHANA_POSITION`): appendix / positional default\n"
-    "   - `6` (`SAMAKHYA_TITLE_LABEL`): markdown section header (`### ...`), docstring title, or label\n"
-    "   IMPORTANT: If a block has a markdown title/header asserting enabled/disabled/read-only AND a "
-    "body operative clause asserting the opposite, you MUST extract BOTH as separate Premises (the "
-    "header with `jaimini_tier=6` and the body clause with `jaimini_tier=1`) on the SAME predicate!\n"
+    "copied verbatim from `source_id` that directly states that assertion (universal `if-then` rules "
+    "belong in `warrants`, NOT `premises`). Populate `scope.effective_until` or `scope.revoked=true` "
+    "when a source explicitly states an expiration or revocation. Assign `JaiminiTier` strictly by "
+    "textual form:\n"
+    "   - `1` (`SHRUTI_EXPLICIT`): explicit operative statement or binding rule\n"
+    "   - `2` (`LINGA_IMPLICATION`): capacity- or implication-based technical constraint\n"
+    "   - `3` (`VAKYA_SYNTAX`): syntactically connected conditional or qualifying clause\n"
+    "   - `4` (`PRAKARANA_CONTEXT`): surrounding procedural or contextual guidance\n"
+    "   - `5` (`STHANA_POSITION`): positional or appendix default\n"
+    "   - `6` (`SAMAKHYA_TITLE_LABEL`): title, heading, or label\n"
+    "   When a heading/label and a body statement express opposing stances on the same proposition, "
+    "extract BOTH as separate Premises on the same predicate with their respective textual tiers.\n"
     "6. Extract each logical implication as a `TypedWarrant` with `antecedents: [{predicate, polarity}]` "
     "and `consequent: {predicate, polarity}` referencing ONLY `declared_predicates` (express negations "
     "via `polarity=false`), with `required_conditions=[]` unless gated by an explicit tag in "

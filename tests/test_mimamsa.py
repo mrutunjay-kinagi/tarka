@@ -35,6 +35,7 @@ def _rule(
     temporal_epoch: int | None = None,
     modality: DeonticModality = DeonticModality.OBLIGATORY,
     source_id: str = "sys",
+    pratyaksha_verified: bool | None = True,
 ) -> Premise:
     return Premise(
         id=rid,
@@ -50,6 +51,7 @@ def _rule(
         verbatim_quote=f"rule {rid}",
         source_id=source_id,
         modality=modality,
+        pratyaksha_verified=pratyaksha_verified,
     )
 
 
@@ -250,3 +252,37 @@ def test_non_conflicting_premises_survive_different_domain_tags() -> None:
     assert "p_eu" in ids
     assert "p_us" not in ids
     assert res.has_conditional_conflict is False
+
+
+def test_overlapping_incomparable_scopes_treated_as_equal_tier_tie_not_disjoint() -> None:
+    """Incomparable orthogonal condition sets can overlap -> EQUAL_TIER_TIE, NOT SYADVADA_DISJOINT."""
+    r_prod = _rule(
+        "r_prod",
+        "allow_deploy",
+        True,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        conditions=frozenset({"region_eu", "production"}),
+        source_id="policy_a",
+    )
+    r_risk = _rule(
+        "r_risk",
+        "allow_deploy",
+        False,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        conditions=frozenset({"region_eu", "high_risk"}),
+        source_id="policy_b",
+    )
+    res = resolve_mimamsa_conflicts([r_prod, r_risk], query_scope=None)
+    assert res.has_conditional_conflict is True
+    assert res.conflicts[0].reason == "specificity_and_tier_tie"
+    assert [t.mechanism for t in res.telemetry] == [ResolutionMechanism.EQUAL_TIER_TIE]
+
+    # Contrasting mutually exclusive pair (region_eu vs region_us) IS true disjoint scope
+    r_eu = _rule("r_eu", "allow_export", False, conditions=frozenset({"region_eu"}))
+    r_us = _rule("r_us", "allow_export", True, conditions=frozenset({"region_us"}))
+    res_disj = resolve_mimamsa_conflicts([r_eu, r_us], query_scope=None)
+    assert res_disj.has_conditional_conflict is True
+    assert res_disj.conflicts[0].reason == "disjoint_valid_scopes"
+    assert [t.mechanism for t in res_disj.telemetry] == [
+        ResolutionMechanism.SYADVADA_DISJOINT_SCOPE
+    ]

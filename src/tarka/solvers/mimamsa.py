@@ -175,12 +175,106 @@ def _filter_group_by_query_scope(
     return unconditional if unconditional else group
 
 
+_MUTUALLY_EXCLUSIVE_PREFIXES: frozenset[str] = frozenset(
+    {
+        "region",
+        "env",
+        "environment",
+        "jurisdiction",
+        "cohort",
+        "age",
+        "tier",
+        "mode",
+        "tenant",
+        "country",
+        "stage",
+        "zone",
+        "cloud",
+        "os",
+        "network",
+        "locale",
+    }
+)
+
+_MUTUALLY_EXCLUSIVE_GROUPS: tuple[frozenset[str], ...] = (
+    frozenset({"adult", "pediatric", "adult_cohort", "pediatric_cohort", "minor", "child"}),
+    frozenset({"prod", "production", "dev", "development", "staging", "sandbox", "test"}),
+    frozenset(
+        {
+            "eu",
+            "us",
+            "uk",
+            "apac",
+            "eu_gdpr",
+            "us_sec",
+            "eu_gdpr_subject",
+            "us_sec_regulated",
+            "eu_resident",
+            "us_resident",
+        }
+    ),
+    frozenset({"internal", "external"}),
+    frozenset({"public", "private"}),
+    frozenset({"online", "offline"}),
+    frozenset({"read_only", "write_only"}),
+    frozenset({"enabled", "disabled"}),
+)
+
+
+def _split_axis_value(cond: str) -> tuple[str, str] | None:
+    """Parse structured categorical tags like 'region_eu', 'env:prod', or 'tier=gold'."""
+    norm = cond.strip().lower()
+    for sep in ("=", ":"):
+        if sep in norm:
+            axis, val = norm.split(sep, 1)
+            if axis and val:
+                return axis.strip(), val.strip()
+    if "_" in norm:
+        prefix, rest = norm.split("_", 1)
+        if prefix in _MUTUALLY_EXCLUSIVE_PREFIXES and rest:
+            return prefix, rest
+    return None
+
+
+def _conditions_mutually_exclusive(a: str, b: str) -> bool:
+    """Return True if two condition tags cannot simultaneously hold."""
+    na, nb = a.strip().lower(), b.strip().lower()
+    if na == nb:
+        return False
+    # Direct negation pair: not_<x> vs <x>
+    if na == f"not_{nb}" or nb == f"not_{na}":
+        return True
+    # Structured key/axis partition: same categorical axis with distinct values
+    pa, pb = _split_axis_value(na), _split_axis_value(nb)
+    if pa is not None and pb is not None and pa[0] == pb[0] and pa[1] != pb[1]:
+        return True
+    # Known mutually exclusive categorical groups (distinct values within same partition)
+    for grp in _MUTUALLY_EXCLUSIVE_GROUPS:
+        if na in grp and nb in grp:
+            # Treat synonymous prod/production or dev/development as same value, not exclusive
+            return {na, nb} not in ({"prod", "production"}, {"dev", "development"})
+    return False
+
+
 def _scopes_are_disjoint(s1: SyadvadaScope, s2: SyadvadaScope) -> bool:
-    """Return True when two scopes carve out distinct non-nested valid subdomains."""
+    """Return True ONLY when two scopes are provably disjoint.
+
+    Two scopes are disjoint if:
+      1. They declare explicitly contrasting non-'general' domains; OR
+      2. Their condition sets contain at least one mutually exclusive pair
+         (e.g., `region_eu` vs `region_us`, `env_prod` vs `env_dev`, `adult_cohort` vs
+         `pediatric_cohort`, or `not_x` vs `x`).
+
+    Orthogonal incomparable condition sets (e.g., `{"region_eu", "production"}` vs
+    `{"region_eu", "high_risk"}`) CAN simultaneously overlap and therefore return False,
+    allowing downstream tier arbitration or `EQUAL_TIER_TIE` handling.
+    """
     if s1.domain != "general" and s2.domain != "general" and s1.domain != s2.domain:
         return True
     c1, c2 = s1.conditions, s2.conditions
-    return bool(c1 and c2 and not c1.issubset(c2) and not c2.issubset(c1))
+    if not c1 or not c2:
+        return False
+    return any(_conditions_mutually_exclusive(a, b) for a in c1 for b in c2)
 
 
 @dataclass(frozen=True)

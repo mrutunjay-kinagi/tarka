@@ -989,7 +989,11 @@ def generate_mimamsa_conflict_benchmark(
                             polarity=True,
                             pramana=PramanaType.PRATYAKSHA_DIRECT,
                             jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
-                            scope=SyadvadaScope(domain="agent_policy", temporal_epoch=2021),
+                            scope=SyadvadaScope(
+                                domain="agent_policy",
+                                temporal_epoch=2021,
+                                effective_until=2021,
+                            ),
                             verbatim_quote=q_old,
                             source_id="WORKFLOW_CONTEXT",
                         )

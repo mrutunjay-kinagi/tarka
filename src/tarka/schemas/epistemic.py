@@ -48,13 +48,15 @@ class DeonticModality(StrEnum):
 
 
 class SyadvadaScope(BaseModel):
-    """Contextual validity boundary (Jaina Syadvada scoping)."""
+    """Contextual validity boundary (Syadvada-inspired scoping)."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     domain: str = Field(default="general", min_length=1)
     conditions: frozenset[str] = Field(default_factory=frozenset)
     temporal_epoch: int | None = None
+    effective_until: int | None = None
+    revoked: bool = False
     authority_rank: int = 1
 
 
@@ -236,6 +238,8 @@ class WesternRuleItem(BaseModel):
     pramana: PramanaType = PramanaType.PRATYAKSHA_DIRECT
     conditions: list[str] = Field(default_factory=list)
     temporal_epoch: int | None = None
+    effective_until: int | None = None
+    revoked: bool = False
     source_id: str
     verbatim_quote: str | None = None
 
