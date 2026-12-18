@@ -11,6 +11,7 @@ from tarka.schemas.epistemic import (
     PramanaType,
     Premise,
     SyadvadaScope,
+    UniversalWarrant,
     VerdictState,
 )
 from tarka.solvers.abstention import decide_verdict
@@ -18,6 +19,7 @@ from tarka.solvers.mimamsa import (
     CANONICAL_JAIMINI_ORDER,
     ResolutionMechanism,
     get_shuffled_tier_order,
+    is_eligible_for_arbitration,
     kendall_tau_vs_canonical,
     resolve_mimamsa_conflicts,
     resolve_western_canons,
@@ -351,3 +353,96 @@ def test_fail_closed_arbitration_blocks_unchecked_shruti_over_verified_samakhya(
     res_west = resolve_western_canons([verified_samakhya, unchecked_shruti])
     assert "r_verified_hdr" not in res_west.overridden_premise_ids
     assert res_west.overrides == []
+
+
+def test_inferred_and_analogy_premises_require_verified_antecedents_for_arbitration() -> None:
+    """ANUMANA_INFERRED / UPAMANA_ANALOGY enter arbitration ONLY when backed by verified antecedents."""
+    verified_hdr = _rule(
+        "r_hdr",
+        "allow_export",
+        True,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+        pratyaksha_verified=True,
+    )
+    unbacked_inferred = Premise(
+        id="r_inf",
+        predicate="allow_export",
+        polarity=False,
+        pramana=PramanaType.ANUMANA_INFERRED,
+        jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+        scope=SyadvadaScope(domain="agent_policy"),
+        verbatim_quote=None,
+        source_id="inference",
+        modality=DeonticModality.FORBIDDEN,
+        pratyaksha_verified=None,
+    )
+    unbacked_analogy = Premise(
+        id="r_ana",
+        predicate="allow_export",
+        polarity=False,
+        pramana=PramanaType.UPAMANA_ANALOGY,
+        jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+        scope=SyadvadaScope(domain="agent_policy"),
+        verbatim_quote=None,
+        source_id="analogy",
+        modality=DeonticModality.FORBIDDEN,
+        pratyaksha_verified=None,
+    )
+
+    assert is_eligible_for_arbitration(unbacked_inferred) is False
+    assert is_eligible_for_arbitration(unbacked_analogy) is False
+    assert is_eligible_for_arbitration(unbacked_inferred, eligible_predicates={"allow_export"}) is True
+
+    # Without backing antecedents/warrants, ungrounded inferred/analogy rules CANNOT defeat verified_hdr
+    res_unbacked = resolve_mimamsa_conflicts([verified_hdr, unbacked_inferred, unbacked_analogy])
+    assert "r_hdr" not in res_unbacked.overridden_premise_ids
+    assert res_unbacked.overrides == []
+
+    # When backed by a verified antecedent + warrant, ANUMANA_INFERRED enters arbitration cleanly
+    verified_ant = _rule(
+        "r_ant",
+        "contains_pii",
+        True,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="system_policy",
+        pratyaksha_verified=True,
+    )
+    warrant = UniversalWarrant(
+        id="w_pii",
+        antecedents=["contains_pii"],
+        consequent="allow_export",
+        consequent_polarity=False,
+    )
+    res_backed = resolve_mimamsa_conflicts(
+        [verified_ant, verified_hdr, unbacked_inferred],
+        warrants=[warrant],
+    )
+    assert res_backed.overridden_premise_ids == {"r_hdr"}
+    assert [t.mechanism for t in res_backed.telemetry] == [ResolutionMechanism.JAIMINI_TIER]
+
+
+def test_confidence_gate_blocks_low_confidence_conditional_conflict() -> None:
+    """Confidence below threshold MUST return INSUFFICIENT_ABSTAIN even on a conflict cluster."""
+    tool_a = _rule("r_a", "encrypt_payload", True, tier=JaiminiTier.SHRUTI_EXPLICIT, source_id="a")
+    tool_b = _rule("r_b", "encrypt_payload", False, tier=JaiminiTier.SHRUTI_EXPLICIT, source_id="b")
+    res = resolve_mimamsa_conflicts([tool_a, tool_b])
+    assert res.has_conditional_conflict is True
+
+    low_conf_decision = decide_verdict(
+        mimamsa_result=res,
+        target_predicate="encrypt_payload",
+        model_confidence=0.45,
+        confidence_threshold=0.95,
+    )
+    assert low_conf_decision.verdict == VerdictState.INSUFFICIENT_ABSTAIN
+    assert low_conf_decision.abstained is True
+
+    high_conf_decision = decide_verdict(
+        mimamsa_result=res,
+        target_predicate="encrypt_payload",
+        model_confidence=0.98,
+        confidence_threshold=0.95,
+    )
+    assert high_conf_decision.verdict == VerdictState.CONDITIONAL_CONFLICT
+    assert high_conf_decision.abstained is False

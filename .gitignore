@@ -25,6 +25,7 @@ results/*
 !results/heldout_vyapti_40.json
 !results/heldout_sat_30.json
 !results/heldout_conflicts_30_v2.json
+!results/heldout_conflicts_30_v3.json
 !results/heldout_scifact_30.json
 !results/heldout_panini_20.json
 !results/paper_metrics_v3.json

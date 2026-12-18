@@ -273,13 +273,13 @@
         "metric": "accuracy",
         "point_delta": -0.1,
         "cluster_ci_95": [
-          -0.2667,
-          0.0667
+          -0.3,
+          0.1
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          -0.2667,
-          0.0667
+          -0.3,
+          0.1
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -287,15 +287,15 @@
       {
         "comparison": "arm5_tarka - arm1_cot",
         "metric": "macro_f1",
-        "point_delta": 0.0006,
+        "point_delta": 0.0059,
         "cluster_ci_95": [
-          -0.2863,
-          0.1992
+          -0.283,
+          0.2143
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          -0.2863,
-          0.1992
+          -0.283,
+          0.2143
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -303,15 +303,15 @@
       {
         "comparison": "arm5_tarka - arm2_generic_graph",
         "metric": "accuracy",
-        "point_delta": 0.0667,
+        "point_delta": 0.0333,
         "cluster_ci_95": [
-          -0.1667,
-          0.2675
+          -0.2,
+          0.2667
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          -0.1667,
-          0.2675
+          -0.2,
+          0.2667
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -319,15 +319,15 @@
       {
         "comparison": "arm5_tarka - arm2_generic_graph",
         "metric": "macro_f1",
-        "point_delta": 0.1379,
+        "point_delta": 0.1164,
         "cluster_ci_95": [
-          -0.142,
-          0.366
+          -0.1678,
+          0.3519
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          -0.142,
-          0.366
+          -0.1678,
+          0.3519
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -335,15 +335,15 @@
       {
         "comparison": "arm5_tarka - arm3_western_canons",
         "metric": "accuracy",
-        "point_delta": 0.0667,
+        "point_delta": 0.0,
         "cluster_ci_95": [
-          -0.1667,
-          0.3
+          -0.2008,
+          0.2333
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          -0.1667,
-          0.3
+          -0.2008,
+          0.2333
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -351,15 +351,15 @@
       {
         "comparison": "arm5_tarka - arm3_western_canons",
         "metric": "macro_f1",
-        "point_delta": 0.0096,
+        "point_delta": -0.0056,
         "cluster_ci_95": [
-          -0.248,
-          0.2624
+          -0.2032,
+          0.1918
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          -0.248,
-          0.2624
+          -0.2032,
+          0.1918
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -367,31 +367,31 @@
       {
         "comparison": "arm5_tarka - arm4_placebo_shuffled",
         "metric": "accuracy",
-        "point_delta": 0.4333,
-        "cluster_ci_95": [
-          0.1667,
-          0.6667
-        ],
-        "n_clusters": 30,
-        "item_ci_95": [
-          0.1667,
-          0.6667
-        ],
-        "n_resamples": 1000,
-        "seed": 42
-      },
-      {
-        "comparison": "arm5_tarka - arm4_placebo_shuffled",
-        "metric": "macro_f1",
         "point_delta": 0.3333,
         "cluster_ci_95": [
-          0.0691,
-          0.5887
+          0.1,
+          0.5333
         ],
         "n_clusters": 30,
         "item_ci_95": [
-          0.0691,
-          0.5887
+          0.1,
+          0.5333
+        ],
+        "n_resamples": 1000,
+        "seed": 42
+      },
+      {
+        "comparison": "arm5_tarka - arm4_placebo_shuffled",
+        "metric": "macro_f1",
+        "point_delta": 0.2331,
+        "cluster_ci_95": [
+          0.0028,
+          0.461
+        ],
+        "n_clusters": 30,
+        "item_ci_95": [
+          0.0028,
+          0.461
         ],
         "n_resamples": 1000,
         "seed": 42
@@ -600,13 +600,13 @@
       "metric": "accuracy",
       "point_delta": 0.0385,
       "cluster_ci_95": [
-        -0.0455,
-        0.1324
+        -0.0519,
+        0.1301
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        -0.0463,
-        0.1308
+        -0.0615,
+        0.131
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -614,15 +614,15 @@
     {
       "comparison": "arm5_tarka - arm1_cot",
       "metric": "macro_f1",
-      "point_delta": 0.0231,
+      "point_delta": 0.0665,
       "cluster_ci_95": [
-        -0.1058,
-        0.1592
+        -0.0552,
+        0.1993
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        -0.1033,
-        0.1493
+        -0.0596,
+        0.1921
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -630,15 +630,15 @@
     {
       "comparison": "arm5_tarka - arm2_generic_graph",
       "metric": "accuracy",
-      "point_delta": 0.0462,
+      "point_delta": 0.0385,
       "cluster_ci_95": [
-        -0.0404,
-        0.1417
+        -0.0535,
+        0.1323
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        -0.0385,
-        0.1385
+        -0.0538,
+        0.1233
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -646,15 +646,15 @@
     {
       "comparison": "arm5_tarka - arm2_generic_graph",
       "metric": "macro_f1",
-      "point_delta": 0.0423,
+      "point_delta": 0.0656,
       "cluster_ci_95": [
-        -0.0832,
-        0.1727
+        -0.0455,
+        0.1796
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        -0.0849,
-        0.1582
+        -0.0437,
+        0.1755
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -662,15 +662,15 @@
     {
       "comparison": "arm5_tarka - arm3_western_canons",
       "metric": "accuracy",
-      "point_delta": 0.0692,
+      "point_delta": 0.0538,
       "cluster_ci_95": [
-        -0.0078,
-        0.145
+        -0.0231,
+        0.1288
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        -0.0077,
-        0.1385
+        -0.0154,
+        0.1308
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -678,15 +678,15 @@
     {
       "comparison": "arm5_tarka - arm3_western_canons",
       "metric": "macro_f1",
-      "point_delta": 0.0603,
+      "point_delta": 0.0575,
       "cluster_ci_95": [
-        -0.0597,
-        0.1768
+        -0.0563,
+        0.1648
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        -0.0529,
-        0.1719
+        -0.0499,
+        0.1622
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -694,15 +694,15 @@
     {
       "comparison": "arm5_tarka - arm4_placebo_shuffled",
       "metric": "accuracy",
-      "point_delta": 0.1077,
+      "point_delta": 0.0846,
       "cluster_ci_95": [
-        0.0305,
-        0.1885
+        0.0222,
+        0.155
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        0.0308,
-        0.1846
+        0.0154,
+        0.1538
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -710,15 +710,15 @@
     {
       "comparison": "arm5_tarka - arm4_placebo_shuffled",
       "metric": "macro_f1",
-      "point_delta": 0.1896,
+      "point_delta": 0.1165,
       "cluster_ci_95": [
-        0.0235,
-        0.3145
+        0.0339,
+        0.2067
       ],
       "n_clusters": 110,
       "item_ci_95": [
-        0.0331,
-        0.3216
+        0.0336,
+        0.2168
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -730,12 +730,12 @@
       "metric": "accuracy",
       "point_delta": 0.0467,
       "cluster_ci_95": [
-        -0.034,
-        0.1284
+        -0.0348,
+        0.1266
       ],
       "n_clusters": 120,
       "item_ci_95": [
-        -0.0333,
+        -0.04,
         0.1333
       ],
       "n_resamples": 1000,
@@ -744,15 +744,15 @@
     {
       "comparison": "arm5_tarka - arm1_cot",
       "metric": "macro_f1",
-      "point_delta": 0.0327,
+      "point_delta": 0.0781,
       "cluster_ci_95": [
-        -0.0958,
-        0.1588
+        -0.0397,
+        0.2125
       ],
       "n_clusters": 120,
       "item_ci_95": [
-        -0.0923,
-        0.163
+        -0.0401,
+        0.2098
       ],
       "n_resamples": 1000,
       "seed": 42
@@ -760,14 +760,14 @@
     {
       "comparison": "arm5_tarka - arm2_generic_graph",
       "metric": "accuracy",
-      "point_delta": 0.0933,
+      "point_delta": 0.0867,
       "cluster_ci_95": [
-        0.0,
-        0.1859
+        -0.0068,
+        0.1812
       ],
       "n_clusters": 120,
       "item_ci_95": [
-        0.0067,
+        0.0,
         0.1733
       ],
       "n_resamples": 1000,
@@ -776,15 +776,15 @@
     {
       "comparison": "arm5_tarka - arm2_generic_graph",
       "metric": "macro_f1",
-      "point_delta": 0.0865,
+      "point_delta": 0.1121,
       "cluster_ci_95": [
-        -0.0437,
-        0.2115
+        0.0046,
+        0.2222
       ],
       "n_clusters": 120,
       "item_ci_95": [
-        -0.0344,
-        0.2008
+        0.0099,
+        0.2108
       ],
       "n_resamples": 1000,
       "seed": 42

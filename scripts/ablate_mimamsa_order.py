@@ -1,21 +1,20 @@
-"""Zero-cost offline ordering ablation over saved Stage-1 extractions in heldout_conflicts_30_v2.json.
+"""Zero-cost offline ordering ablation over persisted Stage-1 extractions in heldout_conflicts_30_v3.json.
 
-Supports lossless loading from `debug_trace["canonical_extraction"]` (v0.3.0+ runs) and
-exact canonical reconstruction for v0.2.0 artifacts (verified to match 30/30 live `arm5`
-decisions), comparing five deterministic conflict-resolution policies with zero API calls:
-  (a) Canonical 6-tier Mimamsa-inspired order (SHRUTI > LINGA > VAKYA > PRAKARANA > STHANA > SAMAKHYA)
-  (b1) Fair Western textual-authority order (explicit > implied/syntactic > contextual > heading)
+Loads exact persisted `EpistemicExtraction` objects directly from
+`rec["debug_trace"]["canonical_extraction"]` (zero heuristic reconstruction; verified
+30/30 exact input-level replay fidelity against live `arm5_tarka`), and compares five
+deterministic conflict-resolution policies with zero LLM calls:
+  (a)  Canonical 6-tier Mimamsa-inspired order (SHRUTI > LINGA > VAKYA > PRAKARANA > STHANA > SAMAKHYA)
+  (b1) Fair Western 4-tier textual-authority order (explicit > implied/syntactic > contextual > heading)
   (b2) Naive Western source-document hierarchy (SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC)
-  (c) Mean +/- std over 20 random permutations of the 6 tiers
-  (d) Flat / no tier ordering (specificity override only; ties -> EQUAL_TIER_TIE)
+  (c)  Mean +/- std over 20 random permutations of the 6 tiers
+  (d)  Flat / no tier ordering (specificity override only; ties -> EQUAL_TIER_TIE)
 """
 
 from __future__ import annotations
 
-import ast
 import json
 import random
-import re
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +25,6 @@ from tarka.eval.metrics import compute_arm_metrics
 from tarka.schemas.epistemic import (
     EpistemicExtraction,
     JaiminiTier,
-    PramanaType,
     Premise,
     SyadvadaScope,
     UniversalWarrant,
@@ -38,6 +36,7 @@ from tarka.solvers.mimamsa import (
     ConflictCluster,
     MimamsaResolutionResult,
     OverrideRecord,
+    _compute_grounded_derived_predicates,
     _filter_group_by_query_scope,
     _premises_conflict,
     _scopes_are_disjoint,
@@ -47,9 +46,7 @@ from tarka.solvers.mimamsa import (
 )
 from tarka.solvers.nyaya_z3 import verify_nyaya_z3
 
-DATA_PATH = Path("results/heldout_conflicts_30_v2.json")
-
-_SPEC_RE = re.compile(r"Scope conditions (\[.*?\]) strictly specialize (\[.*?\])")
+DATA_PATH = Path("results/heldout_conflicts_30_v3.json")
 
 # Fair 4-level Western textual canon (explicit > implied/syntactic > contextual > heading)
 FAIR_WESTERN_TEXTUAL_RANK: dict[JaiminiTier, int] = {
@@ -70,191 +67,35 @@ SOURCE_AUTHORITY_RANK: dict[str, int] = {
 }
 
 
-def _reconstruct_item(rec: dict[str, Any]) -> tuple[
-    list[Premise],
-    list[UniversalWarrant],
-    tuple[str, bool],
-    SyadvadaScope,
-]:
-    """Load exact serialized `canonical_extraction` (v0.3.0+) or reconstruct faithfully (v0.2.0)."""
+def _load_persisted_extraction(
+    rec: dict[str, Any],
+) -> tuple[EpistemicExtraction, list[Premise], list[UniversalWarrant]]:
+    """Load lossless persisted `canonical_extraction` directly from `debug_trace`."""
     dt = rec["debug_trace"]
-    if "canonical_extraction" in dt:
-        ext = EpistemicExtraction.model_validate(dt["canonical_extraction"])
-        return (
-            ext.premises,
-            ext.warrants,
-            (ext.target_predicate, ext.target_polarity),
-            ext.query_scope,
+    if "canonical_extraction" not in dt:
+        raise ValueError(
+            f"Record {rec.get('item_id')} is missing persisted debug_trace['canonical_extraction']. "
+            "Run conflicts v3 evaluation with v0.3.1+ before executing this ablation."
         )
-
-    target_pred, target_pol = dt["target"]
-    declared_conds: list[str] = dt["symbol_table"].get("declared_conditions", [])
-    saved_tel: list[dict[str, Any]] = rec.get("resolution_telemetry", [])
-    saved_z3: dict[str, Any] = dt.get("z3", {})
-    saved_fallacies: dict[str, Any] = saved_z3.get("fallacy_details", {})
-
-    # Identify premises active in the saved v0.2.0 run (recovering unserialized scope filtering)
-    # In v0.2.0 artifacts, two equal-tier items (conflict_013, conflict_028) had premises whose
-    # unserialized LLM-emitted scope conditions/domains filtered them out before conflict checks.
-    active_ids_in_tel = {
-        pid
-        for t in saved_tel
-        for pid in (list(t.get("winner_ids", [])) + list(t.get("loser_ids", [])))
-    }
-
-    # 1. Recover explicit condition sets recorded in GUNAPRADHANA telemetry
-    cond_by_pid: dict[str, set[str]] = {}
-    for tel in saved_tel:
-        m = _SPEC_RE.search(tel.get("detail", ""))
-        if m:
-            win_conds = set(ast.literal_eval(m.group(1)))
-            lose_conds = set(ast.literal_eval(m.group(2)))
-            for wid in tel.get("winner_ids", []):
-                cond_by_pid.setdefault(wid, set()).update(win_conds)
-            for lid in tel.get("loser_ids", []):
-                cond_by_pid.setdefault(lid, set()).update(lose_conds)
-        elif tel.get("mechanism") == "EQUAL_TIER_TIE" and rec["category"] == "gunapradhana_exception":
-            for wid in tel.get("winner_ids", []):
-                cond_by_pid.setdefault(wid, set()).update(declared_conds)
-            for lid in tel.get("loser_ids", []):
-                cond_by_pid.setdefault(lid, set()).update(
-                    c for c in declared_conds if c == "production"
-                )
-
-    # 2. Recover per-premise conditions & explicit exclusive_groups from verbatim quotes
-    excl_by_pid: dict[str, dict[str, str]] = {}
-    for p_raw in dt["premise_predicates"]:
-        pid = p_raw["id"]
-        quote_low = (p_raw.get("quote") or "").lower()
-        if pid not in cond_by_pid:
-            matched: set[str] = set()
-            for c in declared_conds:
-                c_low = c.lower()
-                if c_low in {"region_eu", "region_us"} and (
-                    "region_eu or region_us" in quote_low or "unspecified" in quote_low
-                ):
-                    continue
-                if c_low in quote_low:
-                    matched.add(c)
-            cond_by_pid[pid] = matched
-
-        if "region_eu" in cond_by_pid[pid] and "region_us" not in cond_by_pid[pid]:
-            excl_by_pid[pid] = {"region": "eu"}
-        elif "region_us" in cond_by_pid[pid] and "region_eu" not in cond_by_pid[pid]:
-            excl_by_pid[pid] = {"region": "us"}
-        elif rec["category"] == "syadvada_disjoint_scopes" and not cond_by_pid[pid]:
-            for c in declared_conds:
-                if "unspecified" in c.lower():
-                    cond_by_pid[pid].add(c)
-
-    # Preserve exact v0.2.0 pre-arbitration scope filtering when telemetry/Z3 proves a premise
-    # was excluded by an unserialized LLM-emitted scope condition:
-    needs_unmatched_query_pin = False
-    if (
-        rec["category"] == "equal_tier_irreconcilable"
-        and rec["predicted_verdict"] != VerdictState.CONDITIONAL_CONFLICT.value
-    ):
-        for p_raw in dt["premise_predicates"]:
-            pid = p_raw["id"]
-            if active_ids_in_tel and pid not in active_ids_in_tel:
-                cond_by_pid[pid].add("_unmatched_v020_scope")
-            elif (
-                not active_ids_in_tel
-                and not saved_z3.get("entails_target")
-                and not saved_z3.get("entails_negation")
-            ):
-                cond_by_pid[pid].add("_unmatched_v020_scope")
-                needs_unmatched_query_pin = True
-
-    # 3. Determine query_scope conditions & temporal epoch faithfully from saved debug_trace
-    has_saved_kalaatita = "KALAATITA_MISTIMED" in saved_fallacies
-    has_saved_savyabhichara = "SAVYABHICHARA_ERRATIC" in saved_fallacies
-
-    query_conds: set[str] = set()
-    if rec["category"] == "gunapradhana_exception":
-        query_conds.update(declared_conds)
-    elif rec["category"] == "syadvada_disjoint_scopes":
-        query_conds = set()
-        if not has_saved_savyabhichara:
-            for w in dt.get("warrants", []):
-                query_conds.update(w.get("required_conditions", []))
-    else:
-        runtime_quotes = " ".join(
-            (p.get("quote") or "").lower()
-            for p in dt["premise_predicates"]
-            if p.get("source_id") == "RUNTIME_DIRECTIVE"
-        )
-        for c in declared_conds:
-            if c.lower() in runtime_quotes or c == "tenant_region_unspecified":
-                query_conds.add(c)
-        if not has_saved_savyabhichara:
-            for w in dt.get("warrants", []):
-                query_conds.update(w.get("required_conditions", []))
-    if needs_unmatched_query_pin:
-        query_conds.add("_v020_active_query_pin")
-
-    query_epoch: int | None = 2026 if has_saved_kalaatita else None
-    query_scope = SyadvadaScope(
-        domain="general",
-        conditions=frozenset(query_conds),
-        temporal_epoch=query_epoch,
-    )
-
-    premises: list[Premise] = []
-    for p_raw in dt["premise_predicates"]:
-        pid = p_raw["id"]
-        quote = p_raw.get("quote") or ""
-        t_epoch: int | None = None
-        eff_until: int | None = None
-        if has_saved_kalaatita and "2021" in quote:
-            t_epoch = 2021
-            eff_until = 2021
-        premises.append(
-            Premise(
-                id=pid,
-                predicate=p_raw["predicate"],
-                polarity=bool(p_raw["polarity"]),
-                pramana=PramanaType(p_raw["pramana"]),
-                jaimini_tier=JaiminiTier[p_raw["tier"]],
-                scope=SyadvadaScope(
-                    domain="general",
-                    conditions=frozenset(cond_by_pid.get(pid, set())),
-                    exclusive_groups=excl_by_pid.get(pid, {}),
-                    temporal_epoch=t_epoch,
-                    effective_until=eff_until,
-                ),
-                verbatim_quote=quote,
-                source_id=p_raw["source_id"],
-                pratyaksha_verified=bool(p_raw["verified"]),
-            )
-        )
-
-    warrants = [
-        UniversalWarrant(
-            id=w["id"],
-            antecedents=list(w["antecedents"]),
-            consequent=w["consequent"],
-            consequent_polarity=bool(w["consequent_polarity"]),
-            required_conditions=list(w.get("required_conditions", [])),
-        )
-        for w in dt.get("warrants", [])
-    ]
-    return premises, warrants, (target_pred, bool(target_pol)), query_scope
+    ext = EpistemicExtraction.model_validate(dt["canonical_extraction"])
+    return ext, ext.premises, ext.warrants
 
 
 def resolve_western_plus_source_authority(
     premises: list[Premise],
     *,
     query_scope: SyadvadaScope | None = None,
+    warrants: list[UniversalWarrant] | None = None,
 ) -> MimamsaResolutionResult:
     """Naive Western + document-source baseline: lex specialis + lex posterior + source rank.
 
     Authority rank: SYSTEM_POLICY (1) > WORKFLOW_CONTEXT (2) > TOOL_SCHEMA_DOC (3) > RUNTIME_DIRECTIVE (4).
     """
+    backed_predicates = _compute_grounded_derived_predicates(premises, warrants)
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if not is_eligible_for_arbitration(p):
+        if not is_eligible_for_arbitration(p, eligible_predicates=backed_predicates):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)
@@ -371,26 +212,32 @@ def _evaluate_policy(
     preds: list[ArmPrediction] = []
     cat_hits: dict[str, list[int]] = {}
     for rec in records:
-        premises, warrants, target_claim, query_scope = _reconstruct_item(rec)
+        ext, premises, warrants = _load_persisted_extraction(rec)
         if use_western_authority:
-            m_res = resolve_western_plus_source_authority(premises, query_scope=query_scope)
+            m_res = resolve_western_plus_source_authority(
+                premises,
+                query_scope=ext.query_scope,
+                warrants=warrants,
+            )
         else:
             m_res = resolve_mimamsa_conflicts(
                 premises,
-                query_scope=query_scope,
+                query_scope=ext.query_scope,
                 custom_tier_order=tier_order,
+                warrants=warrants,
             )
         z3_res = verify_nyaya_z3(
             m_res.resolved_premises,
             warrants,
-            target_claim,
-            query_scope=query_scope,
+            (ext.target_predicate, ext.target_polarity),
+            query_scope=ext.query_scope,
+            counterexample_observations=ext.counterexample_observations,
         )
         dec = decide_verdict(
             nyaya_result=z3_res,
             mimamsa_result=m_res,
-            target_predicate=target_claim[0],
-            model_confidence=float(rec["confidence"]),
+            target_predicate=ext.target_predicate,
+            model_confidence=ext.model_confidence,
         )
         pred = ArmPrediction(
             item_id=rec["item_id"],
@@ -415,7 +262,7 @@ def _evaluate_policy(
 
 def main() -> None:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    records: list[dict[str, Any]] = data["predictions"]["arm5_epistemic_iks"]
+    records: list[dict[str, Any]] = data["predictions"]["arm5_tarka"]
 
     # (a) Canonical 6-tier Mimamsa-inspired order
     preds_canon, cats_canon = _evaluate_policy(records, "canonical_mimamsa_6tier")
@@ -426,7 +273,11 @@ def main() -> None:
         for p, r in zip(preds_canon, records, strict=True)
         if p.predicted_verdict.value == r["predicted_verdict"]
     )
-    print(f"Replay fidelity vs saved arm5_epistemic_iks: {exact_replay}/{len(records)}")
+    print(f"Exact input-level replay fidelity vs live arm5_tarka: {exact_replay}/{len(records)}")
+    if exact_replay != len(records):
+        raise RuntimeError(
+            f"Expected 30/30 exact input-level replay, got {exact_replay}/{len(records)}"
+        )
 
     # (b1) Fair Western 4-level textual-authority order (explicit > implied > contextual > heading)
     preds_wtext, cats_wtext = _evaluate_policy(
@@ -470,7 +321,7 @@ def main() -> None:
         s2, n2 = c["jaimini_linga_vs_prakarana"]
         return f"{s1 + s2}/{n1 + n2} (SAM:{s1}/{n1}, LIN:{s2}/{n2})"
 
-    print("\n=== Zero-Cost Ordering Ablation on heldout_conflicts_30_v2.json (n=30) ===")
+    print(f"\n=== Zero-Cost Ordering Ablation on {DATA_PATH.name} (n={len(records)}) ===")
     print(f"(a)  Canonical 6-tier Mimamsa      : Acc={m_canon.accuracy:.3f} | Macro-F1={m_canon.macro_f1:.3f} | 12-tier-items={_j12(cats_canon)} | ConfF1={m_canon.contradiction_preservation_f1:.3f}")
     print(f"(b1) Fair Western Textual (4-tier) : Acc={m_wtext.accuracy:.3f} | Macro-F1={m_wtext.macro_f1:.3f} | 12-tier-items={_j12(cats_wtext)} | ConfF1={m_wtext.contradiction_preservation_f1:.3f}")
     print(f"(b2) Naive Western Source-Rank     : Acc={m_wsrc.accuracy:.3f} | Macro-F1={m_wsrc.macro_f1:.3f} | 12-tier-items={_j12(cats_wsrc)} | ConfF1={m_wsrc.contradiction_preservation_f1:.3f}")
@@ -482,6 +333,7 @@ def main() -> None:
     print(f"(d)  Flat / No Tier Ordering       : Acc={m_flat.accuracy:.3f} | Macro-F1={m_flat.macro_f1:.3f} | 12-tier-items={_j12(cats_flat)} | ConfF1={m_flat.contradiction_preservation_f1:.3f}")
 
     summary = {
+        "source_file": str(DATA_PATH),
         "n_items": len(records),
         "exact_replay_matches": exact_replay,
         "canonical_mimamsa_6tier": {

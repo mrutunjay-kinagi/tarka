@@ -51,7 +51,7 @@
 \maketitle
 
 \begin{abstract}
-Large language models (LLMs) frequently emit assertive verdicts backed by unverified source spans, fail on multi-step deductive verification, collapse conflicting policy instructions via opaque heuristics, and violate phase-visibility constraints during stateful rule execution. Prior work exploring Navya-Ny\={a}ya reasoning in LLMs—notably \textsc{Pramana}~\cite{sathish2026pramana}—relied on small-scale fine-tuning over prose traces, encountering a 40\% markdown format ceiling, 0.0\% accuracy on Boolean SAT and transitive reasoning, and unverified self-reports of logical fallacies. We introduce \textsc{Tarka}, a \emph{zero-training} neuro-symbolic middleware (packaged as a Python SDK and an MCP-based verification and arbitration service, \texttt{tarka-mcp}) drawing architectural inspiration from Navya-Ny\={a}ya, P\={u}rva M\={i}m\={a}\d{m}s\={a}, Jaina \emph{Sy\={a}dv\={a}da}, and P\={a}\d{n}inian grammar while grounding every operation in deterministic Python and Z3 SMT code: (i)~fail-closed \texttt{source\_\allowbreak span\_\allowbreak grounding}; (ii)~propositional entailment under supplied warrants in Z3 with counterfactual \emph{Tarka} checks and five operational \emph{Hetv\={a}bh\={a}sa}-inspired diagnostics; (iii)~M\={i}m\={a}\d{m}s\={a}-inspired specificity and 6-tier textual-form conflict arbitration; (iv)~a four-state $(T, F)$ evidence-disposition model with confidence-thresholded abstention; and (v)~a P\={a}\d{n}inian-inspired two-phase rewrite conformance verifier. Across 150 untouched held-out items spanning five suites (\texttt{vyapti-probe} $n=40$, Boolean SAT \& Transitive Closure $n=30$, \texttt{Mimamsa-ConflictBench} $n=30$, blind \texttt{SciFact} $n=30$, and \texttt{Panini-StateBench} $n=20$) collected on our \texttt{v0.2.0} pilot using \texttt{gemini-3.5-flash-lite} (710/710 live calls, 100\% schema adherence) \emph{prior to post-review \texttt{v0.3.0} code hardening}, we report deterministic 1,000-resample cluster/pair-aware bootstrap 95\% CIs. Pooled Accuracy (\textbf{0.840} vs.\ 0.793; $+0.047$, 95\% cluster CI $[-0.034, +0.128]$, item-level $[-0.033, +0.133]$) and Macro-F1 (\textbf{0.784} vs.\ 0.752; $+0.033$, $[-0.096, +0.159]$) over Chain-of-Thought (\texttt{arm1\_cot}) are \textbf{not statistically significant}, and \texttt{arm1\_cot} outperformed \texttt{arm5\_tarka} on \texttt{conflicts} v2 overall (0.833 vs.\ 0.733) while matching 12/12 on Jaimini-tier items. By fail-closed design invariant, \texttt{arm5\_tarka} guarantees \textbf{0.000} Unverified Span Rate across all 150 items (vs.\ 0.060 CoT), while achieving lowest ECE (\textbf{0.140}), lowest Binary Conf Brier (\textbf{0.157}), and highest P@0.95 (\textbf{0.913} at 69\% coverage). On \texttt{sat}, all three SMT-enabled arms tie at \textbf{30/30} (\textbf{1.000} Macro-F1; $+0.327$ over CoT, $[+0.202, +0.476]$), validating structured extraction plus Z3 generally; on \texttt{Panini-StateBench}, \texttt{arm5\_tarka} achieves \textbf{0.900} accuracy and \textbf{1.000} P@0.95 (90\% coverage), beating \texttt{arm2\_generic\_graph} by $+0.400$ ($[+0.100, +0.700]$) accuracy and $+0.254$ ($[+0.076, +0.753]$) Macro-F1; and a 30/30 exact-replay zero-cost ordering ablation over \texttt{conflicts} v2 ($n=30$) shows canonical 6-tier ordering and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) tie identically (0.733 Acc, 12/12 tier items), outperforming naive source-document authority (0.367), 20 random permutations ($0.563 \pm 0.165$), and flat ordering (0.500).
+Large language models (LLMs) frequently emit assertive verdicts backed by unverified source spans, fail on multi-step deductive verification, collapse conflicting policy instructions via opaque heuristics, and violate phase-visibility constraints during stateful rule execution. Prior work exploring Navya-Ny\={a}ya reasoning in LLMs—notably \textsc{Pramana}~\cite{sathish2026pramana}—relied on small-scale fine-tuning over prose traces, encountering a 40\% markdown format ceiling, 0.0\% accuracy on Boolean SAT and transitive reasoning, and unverified self-reports of logical fallacies. We introduce \textsc{Tarka}, a \emph{zero-training} neuro-symbolic middleware (packaged as a Python SDK and an MCP-based verification and arbitration service, \texttt{tarka-mcp}) drawing architectural inspiration from Navya-Ny\={a}ya, P\={u}rva M\={i}m\={a}\d{m}s\={a}, Jaina \emph{Sy\={a}dv\={a}da}, and P\={a}\d{n}inian grammar while grounding every operation in deterministic Python and Z3 SMT code: (i)~fail-closed \texttt{source\_\allowbreak span\_\allowbreak grounding}; (ii)~propositional entailment under supplied warrants in Z3 with counterfactual \emph{Tarka} checks and five operational \emph{Hetv\={a}bh\={a}sa}-inspired diagnostics; (iii)~M\={i}m\={a}\d{m}s\={a}-inspired specificity and 6-tier textual-form conflict arbitration; (iv)~a four-state $(T, F)$ evidence-disposition model with confidence-thresholded abstention; and (v)~a P\={a}\d{n}inian-inspired two-phase rewrite conformance verifier. Across 150 untouched held-out items spanning five suites (\texttt{vyapti-probe} $n=40$, Boolean SAT \& Transitive Closure $n=30$, blind \texttt{SciFact} $n=30$, and \texttt{Panini-StateBench} $n=20$ from our \texttt{v0.2.0} pilot, plus hardened \texttt{Mimamsa-ConflictBench} v3 $n=30$ evaluated on \texttt{v0.3.1}) using \texttt{gemini-3.5-flash-lite} (710/710 live calls, 100\% schema adherence), we report deterministic 1,000-resample cluster/pair-aware bootstrap 95\% CIs. Pooled Accuracy (\textbf{0.833} vs.\ 0.787; $+0.047$, 95\% cluster CI $[-0.035, +0.127]$, item-level $[-0.040, +0.133]$) and Macro-F1 (\textbf{0.810} vs.\ 0.732; $+0.078$, $[-0.040, +0.212]$) over Chain-of-Thought (\texttt{arm1\_cot}) do \textbf{not exclude zero}, and \texttt{arm1\_cot} outperformed \texttt{arm5\_tarka} on \texttt{conflicts} v3 overall (0.800 vs.\ 0.700) while matching 12/12 vs.\ 11/12 on Jaimini-tier items. By internal fail-closed design invariant, \texttt{arm5\_tarka} enforces \textbf{0.000} Unverified Span Rate across all 150 items, while achieving lowest ECE (\textbf{0.147}), lowest Binary Conf Brier (\textbf{0.163}), highest P@0.95 (\textbf{0.904} at 69\% coverage), and a Macro-F1 lift of $+0.112$ ($[+0.005, +0.222]$) over \texttt{arm2\_generic\_graph}. On \texttt{sat}, all three SMT-enabled arms tie at \textbf{30/30} (\textbf{1.000} Macro-F1; $+0.327$ over CoT, $[+0.202, +0.476]$), validating structured extraction plus Z3 generally; on \texttt{Panini-StateBench}, \texttt{arm5\_tarka} achieves \textbf{0.900} accuracy and \textbf{1.000} P@0.95 (90\% coverage), beating \texttt{arm2\_generic\_graph} by $+0.400$ ($[+0.100, +0.700]$) accuracy and $+0.254$ ($[+0.076, +0.753]$) Macro-F1; and a 30/30 exact input-level offline ordering ablation over persisted Stage-1 extractions in \texttt{conflicts} v3 ($n=30$) shows canonical 6-tier ordering and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) tie identically (0.700 Acc, 11/12 tier items, 0.762 ConfF1), outperforming 20 random permutations ($0.548 \pm 0.151$), flat ordering (0.367), and naive source-document authority (0.100).
 \end{abstract}
 
 % ============================================================================
@@ -93,13 +93,13 @@ P\={a}\d{n}inian Grammar & P\={a}\d{n}ini, \emph{A\d{s}\d{t}\={a}dhy\={a}y\={i}}
 }
 \end{table*}
 
-We enforce a strict engineering invariant: \textbf{every classical motif executes a deterministic Python or Z3 SMT operation rather than a prompt wrapper.} Our contributions are: (1)~a zero-training neuro-symbolic middleware packaged as a Python SDK (\texttt{TarkaVerifier}) and MCP-based verification and arbitration service (\texttt{tarka-mcp}); (2)~a 5-arm empirical benchmark across 150 untouched held-out items with cluster/pair-aware 95\% CIs and transparent null-result reporting; (3)~an upstream data-hygiene audit of \texttt{qbz506/vyapti-probe-benchmark}, the 4-block \texttt{Mimamsa-ConflictBench}, and the de-lexicalized two-phase rewrite conformance benchmark \texttt{Panini-StateBench}; and (4)~a zero-cost offline ordering ablation dissecting canonical 6-tier arbitration against Western + source-authority, 20 random permutations, and flat ordering.
+We enforce a strict engineering invariant: \textbf{every classical motif executes a deterministic Python or Z3 SMT operation rather than a prompt wrapper.} Our contributions are: (1)~a zero-training neuro-symbolic middleware packaged as a Python SDK (\texttt{TarkaVerifier}) and MCP-based verification and arbitration service (\texttt{tarka-mcp}); (2)~a 5-arm empirical benchmark across 150 untouched held-out items with cluster/pair-aware 95\% CIs and transparent null-result reporting; (3)~an upstream data-hygiene audit of \texttt{qbz506/vyapti-probe-benchmark}, the 4-block \texttt{Mimamsa-ConflictBench}, and the de-lexicalized two-phase rewrite conformance benchmark \texttt{Panini-StateBench}; and (4)~a zero-cost, 30/30 exact input-level offline ordering ablation over persisted Stage-1 extractions (\texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v3.json}) showing canonical 6-tier arbitration and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) tie identically while outperforming 20 random permutations, flat ordering, and naive source-document ranking.
 
 % ============================================================================
 \section{Related Work and Prior-Art Audit}
 % ============================================================================
 \paragraph{Neuro-Symbolic LLM+Solver Pipelines and Instruction Precedence.}
-\textsc{Logic-LM}~\cite{pan2023logiclm} and \textsc{LINC}~\cite{olausson2023linc} established the zero-training paradigm of translating natural-language problems into formal symbolic programs checked by external solvers (Prover9, Z3, Pyke) to bypass fragile prose reasoning. For autonomous agents facing conflicting directives, OpenAI's \emph{Instruction Hierarchy}~\cite{wallace2024hierarchy} trained models to prioritize system messages over user and third-party tool outputs via preference tuning. \textsc{Tarka} complements both lines of work as zero-training inference-time middleware combining strict Pydantic v2 symbol tables, fail-closed span grounding, deterministic textual-form conflict arbitration, and two-phase rewrite verification.
+\textsc{Logic-LM}~\cite{pan2023logiclm} and \textsc{LINC}~\cite{olausson2023linc} established the zero-training paradigm of translating natural-language problems into formal symbolic programs checked by external solvers (Prover9, Z3, Pyke) to bypass fragile prose reasoning. For autonomous agents facing conflicting directives, OpenAI's \emph{Instruction Hierarchy}~\cite{wallace2024hierarchy} trained models to prioritize system messages over user and third-party tool outputs via preference tuning, while controlled sensitivity studies on context position, prompt formatting, and role/label cues~\cite{liu2024lost,sclar2024quantifying} demonstrate that attention-based LLMs remain brittle to superficial structural and heading perturbations unless backed by explicit arbitration rules. \textsc{Tarka} complements both lines of work as zero-training inference-time middleware combining strict Pydantic v2 symbol tables, fail-closed span grounding, deterministic textual-form conflict arbitration, and two-phase rewrite verification.
 
 \paragraph{Navya-Ny\={a}ya LLM Reasoning (\textsc{Pramana}).}
 Sharath Sathish~\cite{sathish2026pramana} fine-tuned Llama-3.2-3B and DeepSeek-R1-Distill-Llama-8B on 55 examples of 6-phase Navya-Ny\={a}ya markdown traces. Auditing \textsc{Pramana} reveals four structural bottlenecks: (i)~a 40\% markdown format-adherence ceiling; (ii)~a \texttt{max\_new\_tokens=256} truncation artifact on $\sim$3,200-token traces; (iii)~0.0\% accuracy on Boolean SAT and 0.0\% on Transitive Reasoning (Table~17 of~\cite{sathish2026pramana}, noting carefully that those reported baseline cells rest on small sample sizes of $n=2$ and $n=1$ items respectively); and (iv)~an unapplied external SMT verifier, leaving fallacy checks to unverified LLM self-reports. \textsc{Tarka} eliminates format failures via strict Pydantic v2 JSON schemas (100\% adherence across 710 live calls) and delegates entailment checking to Z3.
@@ -222,7 +222,7 @@ Given a natural-language claim $q$ and raw text blocks $\mathcal{D} = \{s_i \map
 Using strict Pydantic v2 JSON schemas (\texttt{extra="forbid"}) passed via \texttt{response\_\allowbreak json\_\allowbreak schema}, the LLM emits \texttt{declared\_\allowbreak predicates} ($\mathcal{P}$) and \texttt{declared\_\allowbreak conditions} ($\mathcal{C}$) first, locks \texttt{target\_\allowbreak polarity=True} deterministically to prevent double-negation bugs, emits per-block \texttt{SourceBlockAudit} coverage entries, and represents conditional warrants as typed \texttt{LiteralRef(predicate, polarity)} objects. A Python canonicalizer normalizes symbols to \texttt{snake\_case}, snaps near-exact variants ($\ge 0.80$ Jaccard) to $\mathcal{P}$, and strips undeclared prose from warrant conditions. Following peer-review auditing, all benchmark-specific example strings were removed from Stage-1 system prompts so prompts contain strictly domain-general instructions.
 
 \subsection{Stage 2a: Fail-Closed \texttt{source\_\allowbreak span\_\allowbreak grounding}}
-Every atomic premise tagged \texttt{PRATYAKSHA\_\allowbreak DIRECT} or \texttt{SHABDA\_\allowbreak AXIOM} must match its cited source block $T_{s_i}$ via exact, whitespace-normalized, or contiguous token-window ($\ge 0.95$ overlap) verification (\texttt{pratyaksha\_\allowbreak check.py}). Both the conflict arbitrator (\texttt{is\_\allowbreak eligible\_\allowbreak for\_\allowbreak arbitration()}) and the downstream Z3 solver (\texttt{\_is\_\allowbreak premise\_\allowbreak grounded()}) enforce \textbf{end-to-end fail-closed grounding}: any source-grounded premise with \texttt{pratyaksha\_\allowbreak verified} equal to \texttt{None} or \texttt{False} is routed to unverified passthrough and can neither defeat a verified rule nor enter Z3 as a grounded root fact. Consequently, \texttt{UnverifSpan = 0.000} holds by architectural design invariant for all span-gated symbolic arms.
+Every atomic premise tagged \texttt{PRATYAKSHA\_\allowbreak DIRECT} or \texttt{SHABDA\_\allowbreak AXIOM} must match its cited source block $T_{s_i}$ via exact, whitespace-normalized, or contiguous token-window ($\ge 0.95$ overlap) verification (\texttt{pratyaksha\_\allowbreak check.py}). Both the conflict arbitrator (\texttt{is\_\allowbreak eligible\_\allowbreak for\_\allowbreak arbitration()}) and the downstream Z3 solver (\texttt{\_is\_\allowbreak premise\_\allowbreak grounded()}) enforce \textbf{end-to-end fail-closed grounding}: any source-grounded premise with \texttt{pratyaksha\_\allowbreak verified} equal to \texttt{None} or \texttt{False}---and any \texttt{ANUMANA\_\allowbreak INFERRED} or \texttt{UPAMANA\_\allowbreak ANALOGY} premise not explicitly backed by verified antecedents---is routed to unverified passthrough and can neither defeat a verified rule nor enter Z3 as a grounded root fact. Consequently, \texttt{UnverifSpan = 0.000} holds strictly as \textsc{Tarka}'s internal fail-closed design invariant.
 
 \subsection{Stage 2b: M\={i}m\={a}\d{m}s\={a}-Inspired Conflict Arbitration}
 For opposing verified premises $R_1, R_2$ on the same predicate $p$:
@@ -234,7 +234,7 @@ For opposing verified premises $R_1, R_2$ on the same predicate $p$:
 
 \subsection{Stage 2c: Z3 Propositional Entailment and Two-Phase Rewrite Verifier}
 \paragraph{Propositional Entailment under Supplied Warrants (\texttt{nyaya\_z3.py}).}
-Active verified premises and warrants compile into a thread-safe Z3 solver (\texttt{KB}). Importantly, Z3 checks \emph{propositional entailment under supplied warrants}—not empirical inductive truth of \emph{Vy\={a}pti}. After checking $\text{SAT}(\text{KB})$, Z3 executes counterfactual \emph{Tarka} refutation ($\text{UNSAT}(\text{KB} \land \neg p^\star) \implies \text{KB} \vdash p^\star$) and \emph{Viruddha} contradiction ($\text{UNSAT}(\text{KB} \land p^\star) \implies \text{KB} \vdash \neg p^\star$), alongside five operational diagnostics inspired by \emph{Hetv\={a}bh\={a}sa} classifications (each returning structured \texttt{DiagnosticMetadata} recording \texttt{classical\_\allowbreak inspiration}, \texttt{operational\_\allowbreak definition}, and \texttt{approximation\_\allowbreak level}):
+Active verified premises and warrants compile into a thread-safe Z3 solver~\cite{demoura2008z3} (\texttt{KB}). Importantly, Z3 checks \emph{propositional entailment under supplied warrants}—not empirical inductive truth of \emph{Vy\={a}pti}. After checking $\text{SAT}(\text{KB})$, Z3 executes counterfactual \emph{Tarka} refutation ($\text{UNSAT}(\text{KB} \land \neg p^\star) \implies \text{KB} \vdash p^\star$) and \emph{Viruddha} contradiction ($\text{UNSAT}(\text{KB} \land p^\star) \implies \text{KB} \vdash \neg p^\star$), alongside five operational diagnostics inspired by \emph{Hetv\={a}bh\={a}sa} classifications (each returning structured \texttt{DiagnosticMetadata} recording \texttt{classical\_\allowbreak inspiration}, \texttt{operational\_\allowbreak definition}, and \texttt{approximation\_\allowbreak level}):
 \begin{itemize}[leftmargin=*,nosep]
   \item \texttt{SADHYASAMA\_\allowbreak UNPROVED}: Missing explicit \texttt{pratyaksha\_\allowbreak verified=True} receipt or unproved warrant antecedent.
   \item \texttt{KALAATITA\_\allowbreak MISTIMED}: Triggered only on explicit temporal expiry (\texttt{effective\_\allowbreak until < query\_\allowbreak epoch}), explicit revocation (\texttt{revoked=True}), future anachronism (\texttt{temporal\_\allowbreak epoch > query\_\allowbreak epoch}), or explicit \texttt{supersedes\_\allowbreak premise\_\allowbreak ids}—a newer timestamp alone never implicitly invalidates a standing policy.
@@ -247,18 +247,18 @@ Active verified premises and warrants compile into a thread-safe Z3 solver (\tex
 After verifying every extracted \texttt{PaniniRuleSpec} quote via \texttt{source\_\allowbreak span\_\allowbreak grounding}, the engine deterministically executes Pass~1 (\texttt{PHASE\_1}: longest-LHS specificity) strictly before Pass~2 (\texttt{PHASE\_\allowbreak 2\_\allowbreak LINEAR}: ascending \texttt{order\_\allowbreak index} with one-way \emph{asiddha} masking), checking a diagnostic leak simulator to flag \texttt{PHASE\_\allowbreak LEAK\_\allowbreak DETECTED} or \texttt{TRIPADI\_\allowbreak ORDER\_\allowbreak VIOLATION}.
 
 \subsection{Stage 3: Four-State $(T, F)$ Evidence-Disposition Gate and MCP Service}
-The abstention gate maps solver outputs into a \textbf{four-state $(T, F)$ evidence-disposition model}: \texttt{SUPPORTED} ($T$ only, confidence $\ge \tau$), \texttt{REFUTED} ($F$ only, confidence $\ge \tau$), \texttt{CONDITIONAL\_\allowbreak CONFLICT} (both $T$ and $F$ across disjoint scopes or equal-tier ties), and \texttt{INSUFFICIENT\_\allowbreak ABSTAIN} (neither proven, blocking fallacy, or confidence $< \tau$). \texttt{TarkaVerifier} (\texttt{tarka.sdk}) and \texttt{tarka-mcp} (\texttt{tarka.mcp\_\allowbreak server}) expose all four pillars as an \textbf{MCP-based verification and arbitration service} (\texttt{verify\_\allowbreak claim}, \texttt{arbitrate\_\allowbreak instructions}, \texttt{evaluate\_\allowbreak perspectives}, \texttt{verify\_\allowbreak state\_\allowbreak transition}), defaulting \texttt{QUERY\_\allowbreak PROMPT} and \texttt{RUNTIME\_\allowbreak DIRECTIVE} blocks to \texttt{is\_\allowbreak normative=False}.
+The abstention gate maps solver outputs into a \textbf{four-state $(T, F)$ evidence-disposition model}, applying the calibrated confidence threshold ($\text{confidence} < \tau \implies \texttt{INSUFFICIENT\_\allowbreak ABSTAIN}$) uniformly \emph{before} emitting \texttt{CONDITIONAL\_\allowbreak CONFLICT}, \texttt{SUPPORTED}, or \texttt{REFUTED}: \texttt{SUPPORTED} ($T$ only, confidence $\ge \tau$), \texttt{REFUTED} ($F$ only, confidence $\ge \tau$), \texttt{CONDITIONAL\_\allowbreak CONFLICT} (both $T$ and $F$ across explicitly disjoint scopes or equal-tier ties, confidence $\ge \tau$), and \texttt{INSUFFICIENT\_\allowbreak ABSTAIN} (neither proven, blocking diagnostic, or confidence $< \tau$). \texttt{TarkaVerifier} (\texttt{tarka.sdk}) and \texttt{tarka-mcp} (\texttt{tarka.mcp\_\allowbreak server}) expose all four pillars as an \textbf{MCP-based verification and arbitration service} (\texttt{verify\_\allowbreak claim}, \texttt{arbitrate\_\allowbreak instructions}, \texttt{evaluate\_\allowbreak perspectives}, \texttt{verify\_\allowbreak state\_\allowbreak transition}), exposing \texttt{exclusive\_\allowbreak groups}, \texttt{effective\_\allowbreak until}, \texttt{revoked}, and \texttt{supersedes\_\allowbreak premise\_\allowbreak ids} on \texttt{InstructionBlock} and defaulting \texttt{QUERY\_\allowbreak PROMPT} and \texttt{RUNTIME\_\allowbreak DIRECTIVE} blocks to \texttt{is\_\allowbreak normative=False}.
 
 % ============================================================================
 \section{Experimental Setup and Statistical Protocol}
 % ============================================================================
-All 710 live calls ran on \texttt{gemini-3.5-flash-lite} at \texttt{temperature=0.0} with strict JSON schema decoding and zero fine-tuning (100\% schema adherence). Items \texttt{0..9} of \texttt{vyapti}, \texttt{sat}, and \texttt{conflicts} formed a dev split; all headline numbers come from \textbf{150 untouched held-out items}:
+All 710 live calls ran on \texttt{gemini-3.5-flash-lite} at \texttt{temperature=0.0} with strict JSON schema decoding and zero fine-tuning (100\% schema adherence). Items \texttt{0..9} of \texttt{vyapti}, \texttt{sat}, and \texttt{conflicts} formed a dev split; all headline numbers come from \textbf{150 untouched held-out items} (Suites 1, 2, 4, and 5 from our \texttt{v0.2.0} pilot; Suite 3 \texttt{conflicts} v3 freshly evaluated on hardened \texttt{v0.3.1} with cleaned domain-general prompts and lossless persisted \texttt{canonical\_\allowbreak extraction} objects):
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{\texttt{vyapti} ($n=40$, $k=20$ matched pairs, offset 10):} Real Hugging Face \texttt{qbz506/vyapti-probe-benchmark} after removing 4 upstream truncated rows (\texttt{SAV-01-C}, \texttt{SAV-02-C}, \texttt{KAL-02}, \texttt{KAL-02-C}).
-  \item \textbf{\texttt{sat} ($n=30$, $k=30$, offset 10):} Interleaved Boolean SAT and 3--5 hop Transitive Closure chains.
-  \item \textbf{\texttt{conflicts} v2 ($n=30$, $k=30$, offset 10):} Hardened 4-block enterprise policy scenarios across six categories (\texttt{SAM vs SHR}, \texttt{LIN vs PRA}, 3-condition \texttt{GUNAPRADHANA}, \texttt{EQUAL\_TIER\_TIE}, \texttt{SYADVADA}, \texttt{KALAATITA}).
-  \item \textbf{\texttt{scifact} ($n=30$, $k=30$, offset 0):} Blind Hugging Face \texttt{allenai/scifact} validation Parquet joined against 5,183 corpus abstracts.
-  \item \textbf{\texttt{Panini-StateBench} ($n=20$, $k=10$ matched valid/leak pairs):} A P\={a}\d{n}inian-inspired two-phase rewrite conformance benchmark built from bijectively de-lexicalized (\texttt{S01..S48}, \texttt{R\_001..R\_N}) \texttt{vidyut.prakriya} derivations crossing the \emph{Sap\={a}dasapt\={a}dhy\={a}y\={i}} $\to$ \emph{Trip\={a}d\={i}} boundary.
+  \item \textbf{\texttt{vyapti} ($n=40$, $k=20$ matched pairs, offset 10, \texttt{v0.2.0}):} Real Hugging Face \texttt{qbz506/vyapti-probe-benchmark} after removing 4 upstream truncated rows (\texttt{SAV-01-C}, \texttt{SAV-02-C}, \texttt{KAL-02}, \texttt{KAL-02-C}).
+  \item \textbf{\texttt{sat} ($n=30$, $k=30$, offset 10, \texttt{v0.2.0}):} Interleaved Boolean SAT and 3--5 hop Transitive Closure chains.
+  \item \textbf{\texttt{conflicts} v3 ($n=30$, $k=30$, offset 10, \texttt{v0.3.1}):} Hardened 4-block enterprise policy scenarios across six categories (\texttt{SAM vs SHR}, \texttt{LIN vs PRA}, 3-condition \texttt{GUNAPRADHANA}, \texttt{EQUAL\_TIER\_TIE}, \texttt{SYADVADA}, \texttt{KALAATITA}) with lossless serialized Stage-1 extractions.
+  \item \textbf{\texttt{scifact} ($n=30$, $k=30$, offset 0, \texttt{v0.2.0}):} Blind Hugging Face \texttt{allenai/scifact}~\cite{wadden2020scifact} validation Parquet joined against 5,183 corpus abstracts.
+  \item \textbf{\texttt{Panini-StateBench} ($n=20$, $k=10$ matched valid/leak pairs, \texttt{v0.2.0}):} A P\={a}\d{n}inian-inspired two-phase rewrite conformance benchmark built from bijectively de-lexicalized (\texttt{S01..S48}, \texttt{R\_001..R\_N}) \texttt{vidyut.prakriya} derivations crossing the \emph{Sap\={a}dasapt\={a}dhy\={a}y\={i}} $\to$ \emph{Trip\={a}d\={i}} boundary.
 \end{enumerate}
 
 We explicitly report \texttt{ProbeAcc}, \texttt{CtrlAcc}, and $|\text{Gap}| = |\text{CtrlAcc} - \text{ProbeAcc}|$; relabel unsupported assertions as \textbf{Unverified Span Rate} (\texttt{UnverifSpan}); label binary correctness calibration as \textbf{Binary Conf Brier} (\texttt{BinBrier}); and compute \textbf{cluster/pair-aware paired bootstrap 95\% CIs} (1,000 resamples) grouping matched probe/control (\texttt{vyapti}) and valid/leak (\texttt{panini}) pairs by base pair ID.
@@ -266,7 +266,7 @@ We explicitly report \texttt{ProbeAcc}, \texttt{CtrlAcc}, and $|\text{Gap}| = |\
 % ============================================================================
 \section{Results, Zero-Cost Ordering Ablation, and Diagnostics}
 % ============================================================================
-Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ clusters); Table~\ref{tab:panini} presents \texttt{Panini-StateBench} ($n=20$, $k=10$ pairs) and the 3-arm pooled summary across all 5 suites ($n=150$, $k=120$ clusters); Table~\ref{tab:persuite} gives per-suite results; Table~\ref{tab:bootstrap} lists cluster-aware 95\% CIs; and Tables~\ref{tab:conflicts_cat}--\ref{tab:ablation} break down \texttt{conflicts} v2 categories and our zero-cost offline ordering ablation. Figure~\ref{fig:results} visually summarizes per-suite accuracy alongside the exact-replay ordering ablation.
+Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ clusters); Table~\ref{tab:panini} presents \texttt{Panini-StateBench} ($n=20$, $k=10$ pairs) and the 3-arm pooled summary across all 5 suites ($n=150$, $k=120$ clusters); Table~\ref{tab:persuite} gives per-suite results; Table~\ref{tab:bootstrap} lists cluster-aware 95\% CIs; and Tables~\ref{tab:conflicts_cat}--\ref{tab:ablation} break down \texttt{conflicts} v3 categories and our zero-cost exact input-level offline ordering ablation. Figure~\ref{fig:results} visually summarizes per-suite accuracy alongside the ordering ablation.
 
 \begin{figure}[t]
 \centering
@@ -301,13 +301,13 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
   }
 ]
   \addplot[fill=tarkaSlate!70, draw=tarkaSlate!95!black] coordinates {
-    (1,0.775) (2,0.667) (3,0.833) (4,0.900) (5,0.800)
+    (1,0.775) (2,0.667) (3,0.800) (4,0.900) (5,0.800)
   };
   \addplot[fill=tarkaAmber!78, draw=tarkaAmber!90!black] coordinates {
     (1,0.800) (2,0.767) (3,0.667) (4,0.900) (5,0.500)
   };
   \addplot[fill=tarkaNavy!88, draw=tarkaNavy] coordinates {
-    (1,0.750) (2,1.000) (3,0.733) (4,0.867) (5,0.900)
+    (1,0.750) (2,1.000) (3,0.700) (4,0.867) (5,0.900)
   };
   \legend{\texttt{arm1\_cot}, \texttt{arm2\_graph}, \texttt{arm5\_tarka}}
 \end{axis}
@@ -332,46 +332,46 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
   xticklabels={Canon 6T, Fair 4T, Rand (20), Flat, Src Rank},
   xticklabel style={font=\scriptsize, rotate=22, anchor=east},
   yticklabel style={font=\scriptsize},
-  title={\small\textbf{(b) Ordering Ablation (\texttt{conflicts} v2)}},
+  title={\small\textbf{(b) Ordering Ablation (\texttt{conflicts} v3)}},
   title style={yshift=2pt}
 ]
-  \addplot[fill=tarkaNavy!88, draw=tarkaNavy] coordinates {(1,0.733)};
-  \addplot[fill=tarkaTeal!80, draw=tarkaTeal!95!black] coordinates {(2,0.733)};
+  \addplot[fill=tarkaNavy!88, draw=tarkaNavy] coordinates {(1,0.700)};
+  \addplot[fill=tarkaTeal!80, draw=tarkaTeal!95!black] coordinates {(2,0.700)};
   \addplot[
     fill=tarkaAmber!78, draw=tarkaAmber!90!black,
     error bars/.cd, y dir=both, y explicit,
     error bar style={line width=0.9pt, color=black},
     error mark options={rotate=90, mark size=3pt, line width=0.9pt}
-  ] coordinates {(3,0.563) +- (0,0.165)};
-  \addplot[fill=tarkaSlate!65, draw=tarkaSlate!95!black] coordinates {(4,0.500)};
-  \addplot[fill=tarkaCoral!78, draw=tarkaCoral!95!black] coordinates {(5,0.367)};
+  ] coordinates {(3,0.548) +- (0,0.151)};
+  \addplot[fill=tarkaSlate!65, draw=tarkaSlate!95!black] coordinates {(4,0.367)};
+  \addplot[fill=tarkaCoral!78, draw=tarkaCoral!95!black] coordinates {(5,0.100)};
 
-  \node[above=1pt, font=\scriptsize] at (axis cs:1,0.733) {0.733};
-  \node[above=1pt, font=\scriptsize] at (axis cs:2,0.733) {0.733};
-  \node[above=2pt, font=\scriptsize] at (axis cs:3,0.728) {0.563};
-  \node[above=1pt, font=\scriptsize] at (axis cs:4,0.500) {0.500};
-  \node[above=1pt, font=\scriptsize] at (axis cs:5,0.367) {0.367};
+  \node[above=1pt, font=\scriptsize] at (axis cs:1,0.700) {0.700};
+  \node[above=1pt, font=\scriptsize] at (axis cs:2,0.700) {0.700};
+  \node[above=2pt, font=\scriptsize] at (axis cs:3,0.699) {0.548};
+  \node[above=1pt, font=\scriptsize] at (axis cs:4,0.367) {0.367};
+  \node[above=1pt, font=\scriptsize] at (axis cs:5,0.100) {0.100};
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
-\caption{\textbf{(a)} Per-suite untouched held-out accuracy across all five benchmarks ($n=150$, Tables~\ref{tab:panini}--\ref{tab:persuite}; \texttt{arm2\_graph} denotes \texttt{arm2\_generic\_graph}). \textbf{(b)} Zero-cost offline ordering ablation over \texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v2.json} ($n=30$, 30/30 exact replay, Table~\ref{tab:ablation}): Canonical 6-tier (\texttt{Canon 6T}) and Fair Western 4-tier (\texttt{Fair 4T}) tie at 0.733, outperforming 20 random permutations (\texttt{Rand (20)}, $0.563 \pm 0.165$ SD error bar), flat ordering (\texttt{Flat}, 0.500), and naive source-document ranking (\texttt{Src Rank}, 0.367).}
+\caption{\textbf{(a)} Per-suite untouched held-out accuracy across all five benchmarks ($n=150$, Tables~\ref{tab:panini}--\ref{tab:persuite}; \texttt{arm2\_graph} denotes \texttt{arm2\_generic\_graph}; \texttt{conflicts} v3 on \texttt{v0.3.1}, others on \texttt{v0.2.0} pilot). \textbf{(b)} Zero-cost offline ordering ablation loaded directly from persisted Stage-1 extractions in \texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v3.json} ($n=30$, 30/30 exact input-level replay, Table~\ref{tab:ablation}): Canonical 6-tier (\texttt{Canon 6T}) and Fair Western 4-tier (\texttt{Fair 4T}) tie at 0.700, outperforming 20 random permutations (\texttt{Rand (20)}, $0.548 \pm 0.151$ SD error bar), flat ordering (\texttt{Flat}, 0.367), and naive source-document ranking (\texttt{Src Rank}, 0.100).}
 \label{fig:results}
 \end{figure}
 
 \begin{table*}[t]
 \centering
-\caption{Pooled 5-arm untouched held-out evaluation across Suites~1--4 ($n=130$, $k=110$ clusters, \texttt{gemini-3.5-flash-lite}, 650 live calls). Best value per column in \textbf{bold}.}
+\caption{Pooled 5-arm untouched held-out evaluation across Suites~1--4 ($n=130$, $k=110$ clusters, \texttt{gemini-3.5-flash-lite}, 650 live calls; \texttt{v0.2.0} pilot for \texttt{vyapti}/\texttt{sat}/\texttt{scifact} + \texttt{v0.3.1} for \texttt{conflicts} v3). \texttt{UnverifSpan = 0.000} is an internal fail-closed design invariant on span-gated symbolic arms (\texttt{arm3}--\texttt{arm5}). Best value per empirical column in \textbf{bold}.}
 \label{tab:pooled}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrrrr}
 \toprule
 \textbf{Arm} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{ProbeAcc} & \textbf{CtrlAcc} & \textbf{$|$Gap$|$} & \textbf{ConfF1} & \textbf{UnverifSpan} & \textbf{ECE} & \textbf{BinBrier} & \textbf{P@0.95 (Cov)} & \textbf{Tok} \\
 \midrule
-\texttt{arm1\_cot} & 0.792 & 0.755 & 0.699 & \textbf{0.957} & 0.259 & \textbf{0.778} & 0.015 & 0.209 & 0.212 & 0.798 (92\%) & \textbf{476} \\
-\texttt{arm2\_generic\_graph} & 0.785 & 0.735 & 0.687 & \textbf{0.957} & 0.271 & 0.600 & 0.031 & 0.217 & 0.213 & 0.863 (78\%) & 592 \\
-\texttt{arm3\_western\_canons} & 0.762 & 0.717 & 0.711 & 0.851 & 0.140 & 0.571 & \textbf{0.000} & 0.199 & 0.249 & 0.821 (65\%) & 1,117 \\
-\texttt{arm4\_placebo\_shuffled} & 0.723 & 0.588 & 0.639 & 0.872 & 0.234 & 0.167 & \textbf{0.000} & 0.300 & 0.298 & 0.705 (68\%) & 1,585 \\
-\texttt{arm5\_tarka} & \textbf{0.831} & \textbf{0.778} & \textbf{0.795} & 0.894 & \textbf{0.098} & 0.625 & \textbf{0.000} & \textbf{0.170} & \textbf{0.177} & \textbf{0.895 (66\%)} & 1,592 \\
+\texttt{arm1\_cot} & 0.785 & 0.735 & 0.687 & \textbf{0.957} & 0.271 & 0.706 & 0.015 & 0.217 & 0.219 & 0.790 (92\%) & \textbf{475} \\
+\texttt{arm2\_generic\_graph} & 0.785 & 0.735 & 0.687 & \textbf{0.957} & 0.271 & 0.600 & 0.031 & 0.213 & 0.209 & 0.853 (78\%) & 590 \\
+\texttt{arm3\_western\_canons} & 0.769 & 0.744 & 0.723 & 0.851 & 0.128 & 0.667 & 0.000$^\dagger$ & 0.210 & 0.251 & 0.816 (67\%) & 1,109 \\
+\texttt{arm4\_placebo\_shuffled} & 0.738 & 0.684 & 0.687 & 0.830 & 0.143 & 0.556 & 0.000$^\dagger$ & 0.297 & 0.290 & 0.719 (68\%) & 1,544 \\
+\texttt{arm5\_tarka} & \textbf{0.823} & \textbf{0.801} & \textbf{0.819} & 0.830 & \textbf{0.011} & \textbf{0.762} & 0.000$^\dagger$ & \textbf{0.178} & \textbf{0.185} & \textbf{0.884 (66\%)} & 1,550 \\
 \bottomrule
 \end{tabular}%
 }
@@ -379,7 +379,7 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 
 \begin{table*}[t]
 \centering
-\caption{\texttt{Panini-StateBench} ($n=20$, $k=10$ matched pairs) and 3-arm pooled summary across all five suites ($n=150$, $k=120$ clusters, 710 live calls). On \texttt{panini}, \texttt{arm5\_tarka} achieves 18/18 (100\%) selective accuracy on asserted verdicts with 2 safe span-grounding abstentions.}
+\caption{\texttt{Panini-StateBench} ($n=20$, $k=10$ matched pairs, \texttt{v0.2.0} pilot) and 3-arm pooled summary across all five suites ($n=150$, $k=120$ clusters, 710 live calls; \texttt{v0.2.0} pilot with \texttt{conflicts} v3 on \texttt{v0.3.1}). $^\dagger$\texttt{UnverifSpan = 0.000} holds by internal fail-closed design invariant on \texttt{arm5\_tarka}.}
 \label{tab:panini}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrrrrrrrr}
@@ -388,13 +388,13 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 \midrule
 \multirow{3}{*}{\texttt{panini} ($n=20$)}
  & \texttt{arm1\_cot} & 0.800 & \textbf{0.800} & 0.800 & 0.800 & \textbf{0.000} & 0.350 & 0.200 & 0.200 & 0.800 (100\%) & \textbf{1,195} \\
- & \texttt{arm2\_generic\_graph} & 0.500 & 0.377 & 0.400 & 0.600 & 0.200 & \textbf{0.000} & 0.317 & 0.283 & 0.667 (75\%) & 1,218 \\
- & \texttt{arm5\_tarka} & \textbf{0.900} & 0.632 & \textbf{0.900} & \textbf{0.900} & \textbf{0.000} & \textbf{0.000} & \textbf{0.050} & \textbf{0.025} & \textbf{1.000 (90\%)} & 1,508 \\
+ & \texttt{arm2\_generic\_graph} & 0.500 & 0.377 & 0.400 & 0.600 & 0.200 & 0.000 & 0.317 & 0.283 & 0.667 (75\%) & 1,218 \\
+ & \texttt{arm5\_tarka} & \textbf{0.900} & 0.632 & \textbf{0.900} & \textbf{0.900} & \textbf{0.000} & 0.000$^\dagger$ & \textbf{0.050} & \textbf{0.025} & \textbf{1.000 (90\%)} & 1,508 \\
 \midrule
 \multirow{3}{*}{All 5 Suites ($n=150$)}
- & \texttt{arm1\_cot} & 0.793 & 0.752 & 0.710 & \textbf{0.930} & 0.220 & 0.060 & 0.208 & 0.210 & 0.799 (93\%) & \textbf{572} \\
- & \texttt{arm2\_generic\_graph} & 0.747 & 0.698 & 0.656 & 0.895 & 0.239 & 0.027 & 0.231 & 0.222 & 0.838 (78\%) & 676 \\
- & \texttt{arm5\_tarka} & \textbf{0.840} & \textbf{0.784} & \textbf{0.806} & 0.895 & \textbf{0.088} & \textbf{0.000} & \textbf{0.140} & \textbf{0.157} & \textbf{0.913 (69\%)} & 1,581 \\
+ & \texttt{arm1\_cot} & 0.787 & 0.732 & 0.699 & \textbf{0.930} & 0.231 & 0.060 & 0.214 & 0.217 & 0.791 (93\%) & \textbf{571} \\
+ & \texttt{arm2\_generic\_graph} & 0.747 & 0.698 & 0.656 & 0.895 & 0.239 & 0.027 & 0.227 & 0.219 & 0.829 (78\%) & 673 \\
+ & \texttt{arm5\_tarka} & \textbf{0.833} & \textbf{0.810} & \textbf{0.828} & 0.842 & \textbf{0.014} & 0.000$^\dagger$ & \textbf{0.147} & \textbf{0.163} & \textbf{0.904 (69\%)} & 1,544 \\
 \bottomrule
 \end{tabular}%
 }
@@ -402,7 +402,7 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 
 \begin{table*}[t]
 \centering
-\caption{Per-suite untouched held-out results across \texttt{vyapti} ($n=40$), \texttt{sat} ($n=30$), hardened \texttt{conflicts} v2 ($n=30$), and blind \texttt{scifact} ($n=30$).}
+\caption{Per-suite untouched held-out results across \texttt{vyapti} ($n=40$, \texttt{v0.2.0}), \texttt{sat} ($n=30$, \texttt{v0.2.0}), hardened \texttt{conflicts} v3 ($n=30$, \texttt{v0.3.1}), and blind \texttt{scifact} ($n=30$, \texttt{v0.2.0}). $^\dagger$Internal fail-closed design invariant.}
 \label{tab:persuite}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrrrrrrrr}
@@ -412,30 +412,30 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 \multirow{5}{*}{\texttt{vyapti} ($n=40$)}
  & \texttt{arm1\_cot} & 0.775 & 0.481 & 0.550 & \textbf{1.000} & 0.450 & 0.000 & 0.050 & 0.212 & 0.784 (92\%) & \textbf{344} \\
  & \texttt{arm2\_generic\_graph} & \textbf{0.800} & 0.542 & 0.600 & \textbf{1.000} & 0.400 & 0.000 & 0.050 & 0.152 & 0.861 (90\%) & 502 \\
- & \texttt{arm3\_western\_canons} & 0.625 & 0.539 & 0.550 & 0.700 & \textbf{0.150} & -- & \textbf{0.000} & 0.210 & 0.792 (60\%) & 920 \\
- & \texttt{arm4\_placebo\_shuffled} & 0.775 & \textbf{0.655} & \textbf{0.700} & 0.850 & \textbf{0.150} & -- & \textbf{0.000} & 0.155 & 0.828 (72\%) & 1,287 \\
- & \texttt{arm5\_tarka} & 0.750 & 0.595 & 0.650 & 0.850 & 0.200 & -- & \textbf{0.000} & \textbf{0.081} & \textbf{0.917 (60\%)} & 1,323 \\
+ & \texttt{arm3\_western\_canons} & 0.625 & 0.539 & 0.550 & 0.700 & \textbf{0.150} & -- & 0.000$^\dagger$ & 0.210 & 0.792 (60\%) & 920 \\
+ & \texttt{arm4\_placebo\_shuffled} & 0.775 & \textbf{0.655} & \textbf{0.700} & 0.850 & \textbf{0.150} & -- & 0.000$^\dagger$ & 0.155 & 0.828 (72\%) & 1,287 \\
+ & \texttt{arm5\_tarka} & 0.750 & 0.595 & 0.650 & 0.850 & 0.200 & -- & 0.000$^\dagger$ & \textbf{0.081} & \textbf{0.917 (60\%)} & 1,323 \\
 \midrule
 \multirow{5}{*}{\texttt{sat} ($n=30$)}
  & \texttt{arm1\_cot} & 0.667 & 0.673 & 0.545 & \textbf{1.000} & 0.455 & -- & 0.000 & 0.342 & 0.630 (90\%) & \textbf{360} \\
  & \texttt{arm2\_generic\_graph} & 0.767 & 0.593 & 0.682 & \textbf{1.000} & 0.318 & 0.000 & 0.000 & 0.217 & 0.783 (77\%) & 470 \\
- & \texttt{arm3\_western\_canons} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{0.000} & -- & 0.000 & 0.217 & \textbf{1.000 (57\%)} & 1,011 \\
- & \texttt{arm4\_placebo\_shuffled} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{0.000} & -- & 0.000 & 0.217 & \textbf{1.000 (57\%)} & 1,375 \\
- & \texttt{arm5\_tarka} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{0.000} & -- & 0.000 & 0.217 & \textbf{1.000 (57\%)} & 1,377 \\
+ & \texttt{arm3\_western\_canons} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{0.000} & -- & 0.000$^\dagger$ & 0.217 & \textbf{1.000 (57\%)} & 1,011 \\
+ & \texttt{arm4\_placebo\_shuffled} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{0.000} & -- & 0.000$^\dagger$ & 0.217 & \textbf{1.000 (57\%)} & 1,375 \\
+ & \texttt{arm5\_tarka} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{0.000} & -- & 0.000$^\dagger$ & 0.217 & \textbf{1.000 (57\%)} & 1,377 \\
 \midrule
-\multirow{5}{*}{\texttt{conflicts} v2 ($n=30$)}
- & \texttt{arm1\_cot} & \textbf{0.833} & 0.664 & \textbf{0.792} & \textbf{1.000} & 0.208 & \textbf{0.875} & 0.000 & \textbf{0.167} & \textbf{0.833 (100\%)} & \textbf{544} \\
- & \texttt{arm2\_generic\_graph} & 0.667 & 0.527 & 0.625 & 0.833 & 0.208 & 0.720 & 0.000 & 0.284 & \textbf{0.833 (80\%)} & 687 \\
- & \texttt{arm3\_western\_canons} & 0.667 & 0.655 & 0.583 & \textbf{1.000} & 0.417 & 0.571 & 0.000 & 0.249 & 0.720 (83\%) & 1,513 \\
- & \texttt{arm4\_placebo\_shuffled} & 0.300 & 0.332 & 0.208 & 0.667 & 0.458 & 0.167 & 0.000 & 0.626 & 0.269 (87\%) & 2,236 \\
- & \texttt{arm5\_tarka} & 0.733 & \textbf{0.665} & 0.750 & 0.667 & \textbf{0.083} & 0.625 & 0.000 & 0.228 & 0.750 (93\%) & 2,229 \\
+\multirow{5}{*}{\texttt{conflicts} v3 ($n=30$)}
+ & \texttt{arm1\_cot} & \textbf{0.800} & 0.637 & 0.750 & \textbf{1.000} & 0.250 & \textbf{0.800} & 0.000 & \textbf{0.200} & \textbf{0.800 (100\%)} & \textbf{536} \\
+ & \texttt{arm2\_generic\_graph} & 0.667 & 0.527 & 0.625 & 0.833 & 0.208 & 0.720 & 0.000 & 0.265 & 0.792 (80\%) & 675 \\
+ & \texttt{arm3\_western\_canons} & 0.700 & \textbf{0.649} & 0.625 & \textbf{1.000} & 0.375 & 0.667 & 0.000$^\dagger$ & 0.267 & 0.714 (93\%) & 1,480 \\
+ & \texttt{arm4\_placebo\_shuffled} & 0.367 & 0.410 & 0.375 & 0.333 & \textbf{0.042} & 0.556 & 0.000$^\dagger$ & 0.614 & 0.333 (90\%) & 2,057 \\
+ & \texttt{arm5\_tarka} & 0.700 & 0.643 & \textbf{0.833} & 0.167 & 0.667 & 0.762 & 0.000$^\dagger$ & 0.262 & 0.714 (93\%) & 2,046 \\
 \midrule
 \multirow{5}{*}{\texttt{scifact} ($n=30$)}
  & \texttt{arm1\_cot} & \textbf{0.900} & 0.688 & \textbf{0.941} & 0.846 & 0.095 & 0.000 & 0.000 & \textbf{0.140} & 0.960 (83\%) & \textbf{702} \\
  & \texttt{arm2\_generic\_graph} & \textbf{0.900} & \textbf{0.904} & 0.882 & 0.923 & \textbf{0.041} & -- & 0.067 & 0.271 & \textbf{1.000 (63\%)} & 740 \\
- & \texttt{arm3\_western\_canons} & 0.800 & 0.753 & 0.706 & 0.923 & 0.217 & -- & \textbf{0.000} & 0.382 & 0.833 (60\%) & 1,090 \\
- & \texttt{arm4\_placebo\_shuffled} & 0.800 & 0.758 & 0.706 & 0.923 & 0.217 & -- & \textbf{0.000} & 0.251 & 0.875 (53\%) & 1,544 \\
- & \texttt{arm5\_tarka} & 0.867 & 0.854 & 0.765 & \textbf{1.000} & 0.235 & -- & \textbf{0.000} & 0.201 & \textbf{1.000 (57\%)} & 1,527 \\
+ & \texttt{arm3\_western\_canons} & 0.800 & 0.753 & 0.706 & 0.923 & 0.217 & -- & 0.000$^\dagger$ & 0.382 & 0.833 (60\%) & 1,090 \\
+ & \texttt{arm4\_placebo\_shuffled} & 0.800 & 0.758 & 0.706 & 0.923 & 0.217 & -- & 0.000$^\dagger$ & 0.251 & 0.875 (53\%) & 1,544 \\
+ & \texttt{arm5\_tarka} & 0.867 & 0.854 & 0.765 & \textbf{1.000} & 0.235 & -- & 0.000$^\dagger$ & 0.201 & \textbf{1.000 (57\%)} & 1,527 \\
 \bottomrule
 \end{tabular}%
 }
@@ -443,7 +443,7 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 
 \begin{table}[t]
 \centering
-\caption{Cluster/pair-aware paired bootstrap 95\% confidence intervals ($\Delta = \texttt{arm5\_tarka} - \text{baseline}$, 1,000 resamples). Bold entries strictly exclude zero ($p < 0.05$).}
+\caption{Cluster/pair-aware paired bootstrap 95\% confidence intervals ($\Delta = \texttt{arm5\_tarka} - \text{baseline}$, 1,000 resamples, seed~42). Bold intervals strictly exclude zero; no multiplicity correction is applied across exploratory comparisons.}
 \label{tab:bootstrap}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llrr}
@@ -454,63 +454,63 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
  & \texttt{arm5 - arm1\_cot} & \textbf{+0.333 [+0.167, +0.533]} & \textbf{+0.327 [+0.202, +0.476]} \\
  & \texttt{arm5 - arm2\_generic\_graph} & \textbf{+0.233 [+0.100, +0.400]} & \textbf{+0.407 [+0.120, +0.532]} \\
 \midrule
-\multirow{4}{*}{\texttt{conflicts} v2 ($n=30, k=30$)}
- & \texttt{arm5 - arm1\_cot} & -0.100 [-0.267, +0.067] & +0.001 [-0.286, +0.199] \\
- & \texttt{arm5 - arm2\_generic\_graph} & +0.067 [-0.167, +0.267] & +0.138 [-0.142, +0.366] \\
- & \texttt{arm5 - arm3\_western\_canons} & +0.067 [-0.167, +0.300] & +0.010 [-0.248, +0.262] \\
- & \texttt{arm5 - arm4\_placebo\_shuffled} & \textbf{+0.433 [+0.167, +0.667]} & \textbf{+0.333 [+0.069, +0.589]} \\
+\multirow{4}{*}{\texttt{conflicts} v3 ($n=30, k=30$)}
+ & \texttt{arm5 - arm1\_cot} & -0.100 [-0.300, +0.100] & +0.006 [-0.283, +0.214] \\
+ & \texttt{arm5 - arm2\_generic\_graph} & +0.033 [-0.200, +0.267] & +0.116 [-0.168, +0.352] \\
+ & \texttt{arm5 - arm3\_western\_canons} & +0.000 [-0.201, +0.233] & -0.006 [-0.203, +0.192] \\
+ & \texttt{arm5 - arm4\_placebo\_shuffled} & \textbf{+0.333 [+0.100, +0.533]} & \textbf{+0.233 [+0.003, +0.461]} \\
 \midrule
 \multirow{2}{*}{\texttt{panini} ($n=20, k=10$)}
  & \texttt{arm5 - arm1\_cot} & +0.100 [-0.100, +0.300] & -0.168 [-0.351, +0.200] \\
  & \texttt{arm5 - arm2\_generic\_graph} & \textbf{+0.400 [+0.100, +0.700]} & \textbf{+0.254 [+0.076, +0.753]} \\
 \midrule
 \multirow{4}{*}{Pooled 5-Arm ($n=130, k=110$)}
- & \texttt{arm5 - arm1\_cot} & +0.038 [-0.045, +0.132] & +0.023 [-0.106, +0.159] \\
- & \texttt{arm5 - arm2\_generic\_graph} & +0.046 [-0.040, +0.142] & +0.042 [-0.083, +0.173] \\
- & \texttt{arm5 - arm3\_western\_canons} & +0.069 [-0.008, +0.145] & +0.060 [-0.060, +0.177] \\
- & \texttt{arm5 - arm4\_placebo\_shuffled} & \textbf{+0.108 [+0.031, +0.189]} & \textbf{+0.190 [+0.024, +0.315]} \\
+ & \texttt{arm5 - arm1\_cot} & +0.038 [-0.052, +0.130] & +0.067 [-0.055, +0.199] \\
+ & \texttt{arm5 - arm2\_generic\_graph} & +0.038 [-0.053, +0.132] & +0.066 [-0.045, +0.180] \\
+ & \texttt{arm5 - arm3\_western\_canons} & +0.054 [-0.023, +0.129] & +0.058 [-0.056, +0.165] \\
+ & \texttt{arm5 - arm4\_placebo\_shuffled} & \textbf{+0.085 [+0.022, +0.155]} & \textbf{+0.117 [+0.034, +0.207]} \\
 \midrule
 \multirow{2}{*}{Pooled 3-Arm ($n=150, k=120$)}
- & \texttt{arm5 - arm1\_cot} & +0.047 [-0.034, +0.128] & +0.033 [-0.096, +0.159] \\
- & \texttt{arm5 - arm2\_generic\_graph} & +0.093 [+0.000, +0.186] & +0.086 [-0.044, +0.212] \\
+ & \texttt{arm5 - arm1\_cot} & +0.047 [-0.035, +0.127] & +0.078 [-0.040, +0.212] \\
+ & \texttt{arm5 - arm2\_generic\_graph} & +0.087 [-0.007, +0.181] & \textbf{+0.112 [+0.005, +0.222]} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
-\caption{Per-category accuracy breakdown on hardened \texttt{conflicts} v2 ($n=30$). Notably, \texttt{arm1\_cot} matched 12/12 on Jaimini-tier items and led overall accuracy (0.833 vs.\ 0.733).}
+\caption{Per-category accuracy breakdown on hardened \texttt{conflicts} v3 ($n=30$, evaluated on \texttt{v0.3.1} with domain-general prompts). Notably, \texttt{arm1\_cot} matched 12/12 on Jaimini-tier items and led overall accuracy (0.800 vs.\ 0.700), while \texttt{arm5\_tarka} achieved 11/12 on tier items, 5/6 on \texttt{EQ\_TIE}, and 3/3 on \texttt{SYAD}, with prompt-cleanup condition-alignment misses concentrated in \texttt{GUNA} (1/6).}
 \label{tab:conflicts_cat}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Arm} & \textbf{SAM vs SHR} & \textbf{LIN vs PRA} & \textbf{GUNA} & \textbf{EQ\_TIE} & \textbf{SYAD} & \textbf{KALA} \\
 \midrule
-\texttt{arm1\_cot} & \textbf{6/6} & \textbf{6/6} & \textbf{6/6} & \textbf{6/6} & 1/3 & 0/3 \\
+\texttt{arm1\_cot} & \textbf{6/6} & \textbf{6/6} & \textbf{6/6} & \textbf{6/6} & 0/3 & 0/3 \\
 \texttt{arm2\_generic\_graph} & \textbf{6/6} & 0/6 & 5/6 & \textbf{6/6} & \textbf{3/3} & 0/3 \\
-\texttt{arm3\_western\_canons} & 5/6 & 1/6 & \textbf{6/6} & 4/6 & 2/3 & \textbf{2/3} \\
-\texttt{arm4\_placebo\_shuffled} & 2/6 & 0/6 & 4/6 & 0/6 & 1/3 & \textbf{2/3} \\
-\texttt{arm5\_tarka} & \textbf{6/6} & \textbf{6/6} & 4/6 & 4/6 & 1/3 & 1/3 \\
+\texttt{arm3\_western\_canons} & \textbf{6/6} & 1/6 & \textbf{6/6} & 5/6 & 2/3 & 1/3 \\
+\texttt{arm4\_placebo\_shuffled} & 2/6 & 0/6 & 2/6 & 2/6 & \textbf{3/3} & \textbf{2/3} \\
+\texttt{arm5\_tarka} & \textbf{6/6} & 5/6 & 1/6 & 5/6 & \textbf{3/3} & 1/3 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
-\caption{Zero-cost offline ordering ablation over saved Stage-1 extractions in \texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v2.json} ($n=30$, 30/30 exact replay fidelity vs.\ live \texttt{arm5}). Demonstrates deterministic enforcement of the specified precedence policy on synthetic conflict archetypes rather than external natural-language superiority.}
+\caption{Zero-cost offline ordering ablation loaded directly from persisted Stage-1 \texttt{canonical\_\allowbreak extraction} objects in \texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v3.json} ($n=30$, 30/30 exact input-level replay fidelity vs.\ live \texttt{arm5\_tarka}). Demonstrates deterministic enforcement of the specified precedence policy on synthetic conflict archetypes rather than external natural-language superiority.}
 \label{tab:ablation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
 \textbf{Conflict-Resolution Policy} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{12 Tier Items} & \textbf{ConfF1} \\
 \midrule
-(a) Canonical 6-tier M\={i}m\={a}\d{m}s\={a}-inspired order & \textbf{0.733} & \textbf{0.665} & \textbf{12/12} (\texttt{SAM:6/6}, \texttt{LIN:6/6}) & \textbf{0.625} \\
-(b1) Fair Western textual canon (\texttt{explicit > implied > contextual > heading}) & \textbf{0.733} & \textbf{0.665} & \textbf{12/12} (\texttt{SAM:6/6}, \texttt{LIN:6/6}) & \textbf{0.625} \\
-(b2) Naive Western source-document hierarchy (\texttt{SYS > WF > TOOL}) & 0.367 & 0.332 & 4/12 (\texttt{SAM:4/6}, \texttt{LIN:0/6}) & 0.000 \\
-(c) 20 random 6-tier permutations (mean $\pm$ std) & 0.563 $\pm$ 0.165 & 0.510 $\pm$ 0.151 & 8.90 $\pm$ 3.13 / 12 & -- \\
-(d) Flat / no tier ordering (\texttt{EQUAL\_TIER\_TIE}) & 0.500 & 0.487 & 4/12 (\texttt{SAM:4/6}, \texttt{LIN:0/6}) & 0.462 \\
+(a) Canonical 6-tier M\={i}m\={a}\d{m}s\={a}-inspired order & \textbf{0.700} & \textbf{0.643} & \textbf{11/12} (\texttt{SAM:6/6}, \texttt{LIN:5/6}) & \textbf{0.762} \\
+(b1) Fair Western textual canon (\texttt{explicit > implied > contextual > heading}) & \textbf{0.700} & \textbf{0.643} & \textbf{11/12} (\texttt{SAM:6/6}, \texttt{LIN:5/6}) & \textbf{0.762} \\
+(b2) Naive Western source-document hierarchy (\texttt{SYS > WF > TOOL}) & 0.100 & 0.133 & 1/12 (\texttt{SAM:1/6}, \texttt{LIN:0/6}) & 0.000 \\
+(c) 20 random 6-tier permutations (mean $\pm$ std) & 0.548 $\pm$ 0.151 & 0.517 $\pm$ 0.124 & 7.25 $\pm$ 3.66 / 12 & -- \\
+(d) Flat / no tier ordering (\texttt{EQUAL\_TIER\_TIE}) & 0.367 & 0.312 & 1/12 (\texttt{SAM:1/6}, \texttt{LIN:0/6}) & 0.516 \\
 \bottomrule
 \end{tabular}%
 }
@@ -518,19 +518,20 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 
 \paragraph{Balanced Empirical Findings.}
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Pooled Differences vs.\ CoT Are Not Statistically Significant:} Across all 150 items ($k=120$ clusters), \texttt{arm5\_tarka} edges \texttt{arm1\_cot} by $+0.047$ ($[-0.034, +0.128]$) Accuracy and $+0.033$ ($[-0.096, +0.159]$) Macro-F1; neither excludes zero. Against \texttt{arm2\_generic\_graph}, the $+0.093$ Accuracy delta sits at the boundary under cluster resampling ($[+0.000, +0.186]$). By fail-closed design invariant, \texttt{arm5\_tarka} guarantees \textbf{0.000} Unverified Span Rate across all 150 items (vs.\ 0.060 CoT, 0.027 Generic-Graph), while delivering lowest ECE (\textbf{0.140}), lowest Binary Conf Brier (\textbf{0.157}), and highest P@0.95 (\textbf{0.913} at 69\% coverage). All paper numbers and 1,000-resample cluster CIs are deterministically reproducible via \texttt{scripts/recompute\_\allowbreak paper\_\allowbreak results.py}.
-  \item \textbf{SMT Validation on \texttt{sat} ($n=30$):} All three SMT-enabled arms (\texttt{arm3}, \texttt{arm4}, \texttt{arm5}) tie at \textbf{30/30} (\textbf{1.000} Macro-F1), significantly outperforming \texttt{arm1\_cot} ($+0.327$, $[+0.202, +0.476]$) and \texttt{arm2\_generic\_graph} ($+0.407$, $[+0.120, +0.532]$). This demonstrates the value of structured symbol-table extraction plus Z3 SMT generally rather than an IKS-specific advantage over Western canons.
-  \item \textbf{Policy Conflicts and Ordering Ablation (\texttt{conflicts} v2, $n=30$):} \texttt{arm1\_cot} outperformed \texttt{arm5\_tarka} overall (0.833 vs.\ 0.733; $-0.100 [-0.267, +0.067]$) and matched 12/12 on Jaimini-tier items. In the 30/30 exact-replay ablation (Table~\ref{tab:ablation}), canonical 6-tier ordering and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) achieve \emph{identical} results (0.733 Acc, 12/12 tier items, 0.625 ConfF1), whereas naive source-document ranking (\texttt{SYSTEM\_\allowbreak POLICY > WORKFLOW\_\allowbreak CONTEXT > TOOL\_\allowbreak SCHEMA\_\allowbreak DOC}) drops to 0.367 Acc (0.000 ConfF1), 20 random permutations average $0.563 \pm 0.165$, and flat ordering scores 0.500. Table~\ref{tab:ablation} thus demonstrates deterministic enforcement of the specified textual-precedence policy on synthetic conflict archetypes rather than external natural-language superiority.
-  \item \textbf{Two-Phase Rewrite Conformance (\texttt{Panini-StateBench}, $n=20, k=10$ pairs):} \texttt{arm5\_tarka} reaches \textbf{0.900} accuracy, \textbf{1.000} P@0.95 (90\% coverage), \textbf{0.050} ECE, and \textbf{0.000} Unverified Span Rate (vs.\ 0.350 CoT), significantly outperforming \texttt{arm2\_generic\_graph} ($+0.400 [+0.100, +0.700]$ Acc; $+0.254 [+0.076, +0.753]$ Macro-F1).
+  \item \textbf{Pooled Differences vs.\ CoT Do Not Exclude Zero:} Across all 150 items ($k=120$ clusters), \texttt{arm5\_tarka} edges \texttt{arm1\_cot} by $+0.047$ ($[-0.035, +0.127]$) Accuracy and $+0.078$ ($[-0.040, +0.212]$) Macro-F1; neither interval excludes zero. Against \texttt{arm2\_generic\_graph}, \texttt{arm5\_tarka} achieves $+0.112$ ($[+0.005, +0.222]$) Macro-F1 (excluding zero) and $+0.087$ ($[-0.007, +0.181]$) Accuracy. By internal fail-closed design invariant, \texttt{arm5\_tarka} enforces \textbf{0.000} Unverified Span Rate across all 150 items, while delivering lowest ECE (\textbf{0.147}), lowest Binary Conf Brier (\textbf{0.163}), lowest pooled $|\text{Gap}|$ (\textbf{0.014}), and highest P@0.95 (\textbf{0.904} at 69\% coverage). All paper numbers and 1,000-resample cluster CIs are deterministically reproducible via \texttt{scripts/recompute\_\allowbreak paper\_\allowbreak results.py}.
+  \item \textbf{SMT Validation on \texttt{sat} ($n=30$):} All three SMT-enabled arms (\texttt{arm3}, \texttt{arm4}, \texttt{arm5}) tie at \textbf{30/30} (\textbf{1.000} Macro-F1), outperforming \texttt{arm1\_cot} ($+0.327$, $[+0.202, +0.476]$) and \texttt{arm2\_generic\_graph} ($+0.407$, $[+0.120, +0.532]$). This validates structured symbol-table extraction plus Z3 SMT generally rather than an IKS-specific advantage over Western canons.
+  \item \textbf{Policy Conflicts and Exact Input-Level Ordering Ablation (\texttt{conflicts} v3, $n=30$, \texttt{v0.3.1}):} Evaluated fresh with benchmark-free domain-general prompts and persisted \texttt{canonical\_\allowbreak extraction} objects, \texttt{arm1\_cot} led overall accuracy (0.800 vs.\ 0.700; $-0.100 [-0.300, +0.100]$) and matched 12/12 on tier items, whereas \texttt{arm5\_tarka} led Macro-F1 over CoT (0.643 vs.\ 0.637), achieved 3/3 on \texttt{SYAD} (vs.\ 0/3 CoT), and beat the \texttt{arm4\_placebo\_shuffled} control by $+0.333 [+0.100, +0.533]$ Accuracy and $+0.233 [+0.003, +0.461]$ Macro-F1. Removing benchmark-specific prompt hints reduced \texttt{arm5\_tarka}'s \texttt{GUNA} accuracy to 1/6 (due to Stage-1 condition-tag under-extraction on \texttt{flash-lite}), highlighting extraction fidelity as the primary bottleneck. In the 30/30 exact input-level ablation (Table~\ref{tab:ablation}), canonical 6-tier ordering and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) achieve \emph{identical} results (0.700 Acc, 11/12 tier items, 0.762 ConfF1), whereas 20 random permutations average $0.548 \pm 0.151$, flat ordering drops to 0.367, and naive source-document ranking (\texttt{SYSTEM\_\allowbreak POLICY > WORKFLOW\_\allowbreak CONTEXT > TOOL\_\allowbreak SCHEMA\_\allowbreak DOC}) collapses to 0.100 Acc (0.000 ConfF1). Table~\ref{tab:ablation} thus demonstrates deterministic enforcement of the specified textual-precedence policy on synthetic conflict archetypes rather than external natural-language superiority.
+  \item \textbf{Two-Phase Rewrite Conformance (\texttt{Panini-StateBench}, $n=20, k=10$ pairs):} \texttt{arm5\_tarka} reaches \textbf{0.900} accuracy, \textbf{1.000} P@0.95 (90\% coverage), \textbf{0.050} ECE, and \textbf{0.000} internal Unverified Span Rate, outperforming \texttt{arm2\_generic\_graph} ($+0.400 [+0.100, +0.700]$ Acc; $+0.254 [+0.076, +0.753]$ Macro-F1).
 \end{enumerate}
 
 % ============================================================================
 \section{Limitations and Future Work}
 % ============================================================================
-\paragraph{Prompt Cleanup, Token Cost, and Multi-Model Replication.}
-The 710 live held-out calls reported above were collected prior to our post-review cleanup removing benchmark-shaped example phrases from Stage-1 extraction prompts and prior to hardening fail-closed grounding, scope disjointness, and explicit temporal expiry. Stage-1 extraction averages 1,581 tokens vs.\ 572 for CoT ($\sim$2.8$\times$) on a single model (\texttt{gemini-3.5-flash-lite}). Re-evaluating the hardened codebase and cleaned prompts across multiple open-weight families (\texttt{Qwen-2.5}, \texttt{Llama-3.3}) via \texttt{OpenAI\allowbreak Compatible\allowbreak LLMClient} and online multi-turn \texttt{tarka-mcp} trajectories is our primary next step.
+\paragraph{Pilot Provenance, Token Cost, and Multi-Model Replication.}
+Suites 1, 2, 4, and 5 (\texttt{vyapti}, \texttt{sat}, \texttt{scifact}, \texttt{panini}) remain untouched \texttt{v0.2.0} pilot artifacts collected prior to our post-review prompt cleanup and \texttt{v0.3.1} solver hardening; Suite~3 (\texttt{conflicts} v3, $n=30$) was freshly re-evaluated on hardened \texttt{v0.3.1} code with cleaned domain-general prompts and lossless persisted \texttt{canonical\_\allowbreak extraction} objects. Stage-1 extraction averages 1,544 tokens vs.\ 571 for CoT ($\sim$2.7$\times$) on a single model (\texttt{gemini-3.5-flash-lite}). Re-running all five suites on \texttt{v0.3.1} across multiple open-weight families (\texttt{Qwen-2.5}, \texttt{Llama-3.3}) via \texttt{OpenAI\allowbreak Compatible\allowbreak LLMClient} and online multi-turn \texttt{tarka-mcp} trajectories is our primary next step.
 
-\begin{thebibliography}{17}
+\clearpage
+\begin{thebibliography}{19}
 \bibitem{pan2023logiclm}
 Liangming Pan, Alon Albalak, Xinyi Wang, and William Yang Wang.
 \newblock \emph{Logic-LM: Empowering Large Language Models with Symbolic Solvers for Faithful Logical Reasoning}.
@@ -545,6 +546,16 @@ Theo X.\ Olausson, Alex Gu, Benjamin Lipkin, Cedegao E.\ Zhang, Armando Solar-Le
 Eric Wallace, Kai Xiao, Reimar Leike, Lilian Weng, Johannes Heidecke, and Alex Beutel.
 \newblock \emph{The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions}.
 \newblock arXiv:2404.13208, 2024.
+
+\bibitem{liu2024lost}
+Nelson F.\ Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, and Percy Liang.
+\newblock \emph{Lost in the Middle: How Language Models Use Long Contexts}.
+\newblock Transactions of the Association for Computational Linguistics (TACL), 12:157--173, 2024.
+
+\bibitem{sclar2024quantifying}
+Melanie Sclar, Yejin Choi, Yulia Tsvetkov, and Alane Suhr.
+\newblock \emph{Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design or: How I Learned to Start Worrying about Prompt Formatting}.
+\newblock ICLR, 2024.
 
 \bibitem{gautama_ns}
 Gautama and Ga\.{n}ge\'{s}a Up\={a}dhy\={a}ya.

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tarka"
-version = "0.3.0"
+version = "0.3.1"
 description = "Zero-training neuro-symbolic middleware for evidence grounding, policy conflict resolution, and rule-execution verification."
 readme = "README.md"
 license = { text = "Apache-2.0" }

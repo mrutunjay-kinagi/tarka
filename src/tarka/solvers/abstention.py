@@ -45,7 +45,21 @@ def decide_verdict(
         else (nyaya_result.target_predicate if nyaya_result is not None else None)
     )
 
-    # 1. Conflict preservation takes precedence when opposing grounded rules survive
+    # 1. Calibrated confidence threshold gate applies uniformly before emitting
+    #    CONDITIONAL_CONFLICT, SUPPORTED, or REFUTED.
+    if clamped_conf < confidence_threshold:
+        return AbstentionDecision(
+            verdict=VerdictState.INSUFFICIENT_ABSTAIN,
+            confidence=clamped_conf,
+            abstained=True,
+            reason=(
+                f"Model confidence {clamped_conf:.3f} below abstention threshold "
+                f"{confidence_threshold:.3f}"
+            ),
+            blocking_flags=[],
+        )
+
+    # 2. Conflict preservation takes precedence when opposing grounded rules survive
     #    on the target predicate (or overall when no target is specified).
     if mimamsa_result is not None and mimamsa_result.has_conditional_conflict:
         conflict_matches = (
@@ -71,7 +85,7 @@ def decide_verdict(
             blocking_flags=[],
         )
 
-    # 2. Check for blocking Hetvabhasa flags (any flag other than VIRUDDHA_CONTRADICTORY)
+    # 3. Check for blocking Hetvabhasa flags (any flag other than VIRUDDHA_CONTRADICTORY)
     blocking_flags: list[HetvabhasaFlag] = [
         flag
         for flag in nyaya_result.hetvabhasa_flags
@@ -86,26 +100,13 @@ def decide_verdict(
             blocking_flags=blocking_flags,
         )
 
-    # 3. Check KB consistency
+    # 4. Check KB consistency
     if not nyaya_result.kb_consistent:
         return AbstentionDecision(
             verdict=VerdictState.INSUFFICIENT_ABSTAIN,
             confidence=min(clamped_conf, 0.5),
             abstained=True,
             reason="Unresolved knowledge base inconsistency in Z3",
-            blocking_flags=[],
-        )
-
-    # 4. Calibrated confidence threshold gate
-    if clamped_conf < confidence_threshold:
-        return AbstentionDecision(
-            verdict=VerdictState.INSUFFICIENT_ABSTAIN,
-            confidence=clamped_conf,
-            abstained=True,
-            reason=(
-                f"Model confidence {clamped_conf:.3f} below abstention threshold "
-                f"{confidence_threshold:.3f}"
-            ),
             blocking_flags=[],
         )
 

@@ -554,6 +554,7 @@ def arm3_western_canons(
     western_res = resolve_western_canons(
         pratyaksha_rep.verified_premises,
         query_scope=query_scope,
+        warrants=warrants,
     )
     nyaya_res = verify_nyaya_z3(
         western_res.resolved_premises,
@@ -798,6 +799,7 @@ def _run_epistemic_symbolic_arm(
         pratyaksha_rep.verified_premises,
         query_scope=ext.query_scope,
         custom_tier_order=custom_tier_order,
+        warrants=ext.warrants,
     )
 
     # Stage 2c: Deterministic Navya-Nyaya Z3 SMT verification (Vyapti + Tarka + 5 Hetvabhasa)

@@ -74,7 +74,7 @@ Requires **Python 3.12+** and [`uv`](https://docs.astral.sh/uv/).
 # 1. Install all core + dev dependencies into .venv
 uv sync --python 3.12
 
-# 2. Run the offline unit, SDK, and MCP test suite (45 tests), mypy, and ruff
+# 2. Run the offline unit, SDK, and MCP test suite (49 tests), mypy, and ruff
 uv run pytest -q
 uv run mypy src tests scripts
 uv run ruff check src tests scripts
@@ -155,11 +155,11 @@ uv run tarka run-eval \
   --live-llm --model gemini-3.5-flash-lite \
   --output results/heldout_sat_30.json
 
-# 3. Hardened 4-Block Mimamsa-ConflictBench held-out (offset 10, n=30)
+# 3. Hardened 4-Block Mimamsa-ConflictBench held-out (offset 10, n=30, v0.3.1)
 uv run tarka run-eval \
   --suite conflicts --arms all --offset 10 --limit 30 --workers 3 \
   --live-llm --model gemini-3.5-flash-lite \
-  --output results/heldout_conflicts_30_v2.json
+  --output results/heldout_conflicts_30_v3.json
 
 # 4. Untouched blind SciFact (allenai/scifact validation Parquet, offset 0, n=30)
 uv run tarka run-eval \
@@ -178,48 +178,48 @@ uv run tarka run-eval \
 
 ## Consolidated Held-Out Benchmark Summary (`n = 150`, `gemini-3.5-flash-lite`)
 
-### 1. Five-Arm Pooled Untouched Held-Out (`n = 130`, `k = 110` clusters: `vyapti` 40 + `sat` 30 + `conflicts` v2 30 + `scifact` 30)
+### 1. Five-Arm Pooled Untouched Held-Out (`n = 130`, `k = 110` clusters: `vyapti` 40 + `sat` 30 + `conflicts` v3 30 + `scifact` 30)
 
 | Arm | Acc | Macro-F1 | ProbeAcc | CtrlAcc | \|Gap\| | ConfF1 | UnverifSpan | ECE | BinBrier | P@0.95 (Cov) | Tok |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `arm1_cot` | 0.792 | 0.755 | 0.699 | **0.957** | 0.259 | **0.778** | 0.015 | 0.209 | 0.212 | 0.798 (92%) | **476** |
-| `arm2_generic_graph` | 0.785 | 0.735 | 0.687 | **0.957** | 0.271 | 0.600 | 0.031 | 0.217 | 0.213 | 0.863 (78%) | 592 |
-| `arm3_western_canons` | 0.762 | 0.717 | 0.711 | 0.851 | 0.140 | 0.571 | **0.000** | 0.199 | 0.249 | 0.821 (65%) | 1,117 |
-| `arm4_placebo_shuffled` | 0.723 | 0.588 | 0.639 | 0.872 | 0.234 | 0.167 | **0.000** | 0.300 | 0.298 | 0.705 (68%) | 1,585 |
-| **`arm5_tarka`** | **0.831** | **0.778** | **0.795** | 0.894 | **0.098** | 0.625 | **0.000** | **0.170** | **0.177** | **0.895 (66%)** | 1,592 |
+| `arm1_cot` | 0.785 | 0.735 | 0.687 | **0.957** | 0.271 | 0.706 | 0.015 | 0.217 | 0.219 | 0.790 (92%) | **475** |
+| `arm2_generic_graph` | 0.785 | 0.735 | 0.687 | **0.957** | 0.271 | 0.600 | 0.031 | 0.213 | 0.209 | 0.853 (78%) | 590 |
+| `arm3_western_canons` | 0.769 | 0.744 | 0.723 | 0.851 | 0.128 | 0.667 | 0.000† | 0.210 | 0.251 | 0.816 (67%) | 1,109 |
+| `arm4_placebo_shuffled` | 0.738 | 0.684 | 0.687 | 0.830 | 0.143 | 0.556 | 0.000† | 0.297 | 0.290 | 0.719 (68%) | 1,544 |
+| **`arm5_tarka`** | **0.823** | **0.801** | **0.819** | 0.830 | **0.011** | **0.762** | 0.000† | **0.178** | **0.185** | **0.884 (66%)** | 1,550 |
 
 ### 2. `Panini-StateBench` (`n = 20`, `k = 10` matched pairs) & Three-Arm Pooled (`n = 150`, `k = 120` clusters)
 
 | Scope | Arm | Acc | Macro-F1 | ProbeAcc | CtrlAcc | \|Gap\| | UnverifSpan | ECE | BinBrier | P@0.95 (Cov) | Tok |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `panini` ($n=20$) | `arm1_cot` | 0.800 | **0.800** | 0.800 | 0.800 | **0.000** | 0.350 | 0.200 | 0.200 | 0.800 (100%) | **1,195** |
-| `panini` ($n=20$) | `arm2_generic_graph` | 0.500 | 0.377 | 0.400 | 0.600 | 0.200 | **0.000** | 0.317 | 0.283 | 0.667 (75%) | 1,218 |
-| `panini` ($n=20$) | **`arm5_tarka`** | **0.900** | 0.632* | **0.900** | **0.900** | **0.000** | **0.000** | **0.050** | **0.025** | **1.000 (90%)** | 1,508 |
-| All 5 Suites ($n=150$) | `arm1_cot` | 0.793 | 0.752 | 0.710 | **0.930** | 0.220 | 0.060 | 0.208 | 0.210 | 0.799 (93%) | **572** |
-| All 5 Suites ($n=150$) | `arm2_generic_graph` | 0.747 | 0.698 | 0.656 | 0.895 | 0.239 | 0.027 | 0.231 | 0.222 | 0.838 (78%) | 676 |
-| All 5 Suites ($n=150$) | **`arm5_tarka`** | **0.840** | **0.784** | **0.806** | 0.895 | **0.088** | **0.000** | **0.140** | **0.157** | **0.913 (69%)** | 1,581 |
+| `panini` ($n=20$) | `arm2_generic_graph` | 0.500 | 0.377 | 0.400 | 0.600 | 0.200 | 0.000 | 0.317 | 0.283 | 0.667 (75%) | 1,218 |
+| `panini` ($n=20$) | **`arm5_tarka`** | **0.900** | 0.632* | **0.900** | **0.900** | **0.000** | 0.000† | **0.050** | **0.025** | **1.000 (90%)** | 1,508 |
+| All 5 Suites ($n=150$) | `arm1_cot` | 0.787 | 0.732 | 0.699 | **0.930** | 0.231 | 0.060 | 0.214 | 0.217 | 0.791 (93%) | **571** |
+| All 5 Suites ($n=150$) | `arm2_generic_graph` | 0.747 | 0.698 | 0.656 | 0.895 | 0.239 | 0.027 | 0.227 | 0.219 | 0.829 (78%) | 673 |
+| All 5 Suites ($n=150$) | **`arm5_tarka`** | **0.833** | **0.810** | **0.828** | 0.842 | **0.014** | 0.000† | **0.147** | **0.163** | **0.904 (69%)** | 1,544 |
 
-*\*On `panini`, `arm5_tarka` achieved 18/18 (100%) selective accuracy on asserted verdicts and abstained safely (`INSUFFICIENT_ABSTAIN`) on 2 items whose extracted rule quotes failed span verification.*
+*\*On `panini`, `arm5_tarka` achieved 18/18 (100%) selective accuracy on asserted verdicts and abstained safely (`INSUFFICIENT_ABSTAIN`) on 2 items whose extracted rule quotes failed span verification. †`UnverifSpan = 0.000` is enforced strictly as an internal fail-closed design invariant on span-gated symbolic arms (`arm3`–`arm5`).*
 
-### 3. Zero-Cost Offline Ordering Ablation (`scripts/ablate_mimamsa_order.py`, `conflicts` v2 $n = 30$)
+### 3. Zero-Cost Offline Ordering Ablation (`scripts/ablate_mimamsa_order.py`, `conflicts` v3 $n = 30$)
 
-Replaying the saved Stage-1 extracted premises/warrants (**30/30 exact replay** vs. live `arm5`) demonstrates deterministic enforcement of the specified precedence policy on synthetic conflict archetypes rather than external natural-language superiority:
+Loading the lossless persisted `canonical_extraction` objects directly from `results/heldout_conflicts_30_v3.json` (**30/30 exact input-level replay** vs. live `arm5_tarka`, zero heuristic reconstruction) demonstrates deterministic enforcement of the specified precedence policy on synthetic conflict archetypes rather than external natural-language superiority:
 
 | Conflict-Resolution Policy | Accuracy | Macro-F1 | 12 Tier-Conflict Items | ConfF1 |
 |---|---:|---:|---:|---:|
-| **(a) Canonical 6-tier Mīmāṃsā-inspired order** | **0.733** | **0.665** | **12/12** (`SAM:6/6`, `LIN:6/6`) | **0.625** |
-| **(b1) Fair Western textual canon (`explicit > implied > contextual > heading`)** | **0.733** | **0.665** | **12/12** (`SAM:6/6`, `LIN:6/6`) | **0.625** |
-| (b2) Naive Western source-document hierarchy (`SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC`) | 0.367 | 0.332 | 4/12 (`SAM:4/6`, `LIN:0/6`) | 0.000 |
-| (c) Mean ± std over 20 random 6-tier permutations | 0.563 ± 0.165 | 0.510 ± 0.151 | 8.90 ± 3.13 / 12 | — |
-| (d) Flat / no tier ordering (`EQUAL_TIER_TIE`) | 0.500 | 0.487 | 4/12 (`SAM:4/6`, `LIN:0/6`) | 0.462 |
+| **(a) Canonical 6-tier Mīmāṃsā-inspired order** | **0.700** | **0.643** | **11/12** (`SAM:6/6`, `LIN:5/6`) | **0.762** |
+| **(b1) Fair Western textual canon (`explicit > implied > contextual > heading`)** | **0.700** | **0.643** | **11/12** (`SAM:6/6`, `LIN:5/6`) | **0.762** |
+| (b2) Naive Western source-document hierarchy (`SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC`) | 0.100 | 0.133 | 1/12 (`SAM:1/6`, `LIN:0/6`) | 0.000 |
+| (c) Mean ± std over 20 random 6-tier permutations | 0.548 ± 0.151 | 0.517 ± 0.124 | 7.25 ± 3.66 / 12 | — |
+| (d) Flat / no tier ordering (`EQUAL_TIER_TIE`) | 0.367 | 0.312 | 1/12 (`SAM:1/6`, `LIN:0/6`) | 0.516 |
 
-*(Note: The 150-item held-out evaluation above was collected on the `v0.2.0` pilot prior to `v0.3.0` hardening; `UnverifSpan = 0.000` is a fail-closed design invariant. Full normalized metrics and 1,000-resample cluster CIs are saved in [`results/paper_metrics_v3.json`](results/paper_metrics_v3.json) and [`results/bootstrap_1000_v3.json`](results/bootstrap_1000_v3.json).)*
+*(Note: Suites `vyapti`, `sat`, `scifact`, and `panini` remain untouched `v0.2.0` pilot artifacts; `conflicts` v3 was freshly evaluated on hardened `v0.3.1` with domain-general prompts. Full normalized metrics and 1,000-resample cluster CIs—with no multiplicity correction across exploratory comparisons—are saved in [`results/paper_metrics_v3.json`](results/paper_metrics_v3.json) and [`results/bootstrap_1000_v3.json`](results/bootstrap_1000_v3.json).)*
 
 ### Honest Empirical Takeaways (Cluster/Pair-Aware 95% CIs)
-- **Pooled vs. CoT is NOT statistically significant:** Across $n=150$ ($k=120$ clusters), `arm5_tarka - arm1_cot` is **`+0.047 [-0.034, +0.128]`** Accuracy and **`+0.033 [-0.096, +0.159]`** Macro-F1 (item-level: `[-0.033, +0.133]` and `[-0.092, +0.163]`). Against `arm2_generic_graph`, pooled lift is `+0.093 [+0.000, +0.186]` Accuracy (borderline under cluster resampling) and `+0.086 [-0.044, +0.212]` Macro-F1.
-- **Formal Deduction (`sat`, $n=30$):** All three SMT-enabled arms (`arm3`, `arm4`, `arm5`) tie at **30/30 (`1.000` Macro-F1)**—significantly beating `arm1_cot` (`+0.327 [+0.202, +0.476]`) and `arm2_generic_graph` (`+0.407 [+0.120, +0.532]`). This validates structured extraction + Z3 SMT generally, not an IKS-exclusive gain over Western canons.
-- **Agent Policy Conflicts (`conflicts` v2, $n=30$):** `arm1_cot` outperformed `arm5_tarka` overall (**`0.833` vs. `0.733`**, `-0.100 [-0.267, +0.067]`) and matched **`12/12`** on the Jaimini-tier items; `arm5_tarka`'s contribution is auditable, deterministic arbitration with **`0.000`** Unverified Span Rate and clear separation over inverted (`+0.433 [+0.167, +0.667]`), flat (`0.533`), random (`0.603 ± 0.193`), and naive source-authority (`0.367`) orderings.
-- **Two-Phase Rewrite Conformance (`panini`, $n=20, k=10$ pairs):** `arm5_tarka` reaches **`0.900` Accuracy**, **`1.000` P@0.95 (90% coverage)**, **`0.050` ECE**, and **`0.000` Unverified Span Rate** (vs. `0.350` CoT), significantly outperforming `arm2_generic_graph` (`+0.400 [+0.100, +0.700]` Acc, `+0.254 [+0.076, +0.753]` Macro-F1).
+- **Pooled vs. CoT does NOT exclude zero:** Across $n=150$ ($k=120$ clusters), `arm5_tarka - arm1_cot` is **`+0.047 [-0.035, +0.127]`** Accuracy and **`+0.078 [-0.040, +0.212]`** Macro-F1 (item-level: `[-0.040, +0.133]` and `[-0.040, +0.210]`). Against `arm2_generic_graph`, pooled lift is `+0.087 [-0.007, +0.181]` Accuracy and **`+0.112 [+0.005, +0.222]` Macro-F1**.
+- **Formal Deduction (`sat`, $n=30$, `v0.2.0`):** All three SMT-enabled arms (`arm3`, `arm4`, `arm5`) tie at **30/30 (`1.000` Macro-F1)**—beating `arm1_cot` (`+0.327 [+0.202, +0.476]`) and `arm2_generic_graph` (`+0.407 [+0.120, +0.532]`). This validates structured extraction + Z3 SMT generally, not an IKS-exclusive gain over Western canons.
+- **Agent Policy Conflicts (`conflicts` v3, $n=30$, `v0.3.1`):** `arm1_cot` led overall accuracy (**`0.800` vs. `0.700`**, `-0.100 [-0.300, +0.100]`) and matched **`12/12`** vs. **`11/12`** on tier items, while `arm5_tarka` led Macro-F1 over CoT (`0.643` vs. `0.637`), hit **`3/3`** on `SYAD` (vs. `0/3` CoT), enforced **`0.000`** internal Unverified Span Rate, and separated cleanly from inverted (`+0.333 [+0.100, +0.533]`), flat (`0.367`), random (`0.548 ± 0.151`), and naive source-authority (`0.100`) orderings.
+- **Two-Phase Rewrite Conformance (`panini`, $n=20, k=10$ pairs, `v0.2.0`):** `arm5_tarka` reaches **`0.900` Accuracy**, **`1.000` P@0.95 (90% coverage)**, **`0.050` ECE**, and **`0.000`** internal Unverified Span Rate, outperforming `arm2_generic_graph` (`+0.400 [+0.100, +0.700]` Acc, `+0.254 [+0.076, +0.753]` Macro-F1).
 
 ---
 
@@ -251,14 +251,14 @@ scripts/
 ├── ablate_mimamsa_order.py       # Zero-cost 30/30 offline ordering ablation over Stage-1 extractions
 └── recompute_paper_results.py    # Deterministic metrics & 1,000-resample cluster CIs (v3 JSONs)
 results/
-├── heldout_*.json                # 5 canonical untouched v0.2.0 held-out artifacts (n=150, 710 calls)
+├── heldout_*.json                # Canonical untouched held-out artifacts (n=150, incl. conflicts v3)
 ├── paper_metrics_v3.json         # Normalized arm5_tarka metrics across all suites & pooled sets
 └── bootstrap_1000_v3.json        # 1,000-resample cluster & item-level paired bootstrap 95% CIs
 paper/
 ├── Tarka_2026.pdf                # Compiled preprint PDF
 ├── main.tex                      # ACL/NeurIPS-style LaTeX preprint (Overleaf-safe)
 └── PAPER.md                      # Readable Markdown mirror
-tests/                            # 45 deterministic unit, solver, Panini, SDK, and MCP tests
+tests/                            # 49 deterministic unit, solver, Panini, SDK, and MCP tests
 ```
 
 ---
@@ -270,7 +270,7 @@ tests/                            # 45 deterministic unit, solver, Panini, SDK, 
   author       = {Kinagi, Mrutunjay},
   title        = {Tarka: Zero-Training Neuro-Symbolic Middleware for Evidence Grounding, Policy Conflict Resolution and Rule-Execution Verification},
   year         = {2026},
-  version      = {0.3.0},
+  version      = {0.3.1},
   license      = {Apache-2.0},
   url          = {https://github.com/mrutunjay-kinagi/tarka}
 }

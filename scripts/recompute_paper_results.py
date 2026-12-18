@@ -24,7 +24,7 @@ from tarka.eval.metrics import (
 SUITE_FILES: dict[str, Path] = {
     "vyapti": Path("results/heldout_vyapti_40.json"),
     "sat": Path("results/heldout_sat_30.json"),
-    "conflicts": Path("results/heldout_conflicts_30_v2.json"),
+    "conflicts": Path("results/heldout_conflicts_30_v3.json"),
     "scifact": Path("results/heldout_scifact_30.json"),
     "panini": Path("results/heldout_panini_20.json"),
 }
@@ -127,7 +127,7 @@ def main() -> None:
 
     metrics_payload: dict[str, Any] = {
         "protocol": {
-            "source_pilot_version": "v0.2.0",
+            "source_pilot_version": "v0.2.0 (vyapti/sat/scifact/panini) + v0.3.1 hardened (conflicts v3)",
             "model": "gemini-3.5-flash-lite",
             "total_heldout_items": 150,
             "total_live_calls": 710,

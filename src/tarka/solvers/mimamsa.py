@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import random
 from collections.abc import Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -30,6 +31,7 @@ from tarka.schemas.epistemic import (
     PramanaType,
     Premise,
     SyadvadaScope,
+    UniversalWarrant,
     VerdictState,
 )
 
@@ -181,16 +183,69 @@ def _filter_group_by_query_scope(
     return unconditional if unconditional else group
 
 
-def is_eligible_for_arbitration(premise: Premise) -> bool:
+def _strip_literal_negation(token: str) -> str:
+    stripped = token.strip()
+    if stripped.startswith(("~", "!")):
+        return stripped[1:].strip()
+    low = stripped.lower()
+    if low.startswith("not:"):
+        return stripped[4:].strip()
+    if low.startswith("not_") and len(stripped) > 4:
+        return stripped[4:].strip()
+    return stripped
+
+
+def _compute_grounded_derived_predicates(
+    premises: Sequence[Premise],
+    warrants: Sequence[UniversalWarrant] | None,
+) -> set[str]:
+    """Compute predicates explicitly backed by verified antecedents via forward chaining."""
+    grounded: set[str] = {
+        p.predicate
+        for p in premises
+        if p.pramana in {PramanaType.PRATYAKSHA_DIRECT, PramanaType.SHABDA_AXIOM}
+        and p.pratyaksha_verified is True
+    }
+    if not warrants:
+        return set()
+    derived: set[str] = set()
+    known = set(grounded)
+    changed = True
+    while changed:
+        changed = False
+        for w in warrants:
+            if not w.antecedents:
+                continue
+            ants = [_strip_literal_negation(a) for a in w.antecedents]
+            if w.consequent in ants:
+                continue
+            if all(a in known for a in ants) and w.consequent not in derived:
+                derived.add(w.consequent)
+                known.add(w.consequent)
+                changed = True
+    return derived
+
+
+def is_eligible_for_arbitration(
+    premise: Premise,
+    *,
+    eligible_predicates: AbstractSet[str] | None = None,
+) -> bool:
     """Fail-closed eligibility check for normative conflict arbitration.
 
-    Any premise requiring source-span grounding (`PRATYAKSHA_DIRECT` or `SHABDA_AXIOM`)
-    MUST have `pratyaksha_verified is True`. Unchecked (`None`) or failed (`False`)
-    premises are routed to `unverified_passthrough` and can never override a verified rule.
+    - Source-grounded premises (`PRATYAKSHA_DIRECT` or `SHABDA_AXIOM`) MUST carry an
+      explicit `pratyaksha_verified is True` receipt.
+    - Inferred or analogical premises (`ANUMANA_INFERRED` or `UPAMANA_ANALOGY`) enter
+      normative arbitration ONLY when explicitly backed by verified antecedents
+      (`premise.predicate in eligible_predicates`) and not failed (`pratyaksha_verified is not False`).
+    - All other premises are routed to `unverified_passthrough` and can never defeat a
+      verified rule.
     """
     if premise.pramana in {PramanaType.PRATYAKSHA_DIRECT, PramanaType.SHABDA_AXIOM}:
         return premise.pratyaksha_verified is True
-    return premise.pratyaksha_verified is not False
+    if premise.pratyaksha_verified is False:
+        return False
+    return eligible_predicates is not None and premise.predicate in eligible_predicates
 
 
 def _has_explicit_negation_pair(c1: frozenset[str], c2: frozenset[str]) -> bool:
@@ -305,6 +360,8 @@ def resolve_mimamsa_conflicts(
     *,
     query_scope: SyadvadaScope | None = None,
     custom_tier_order: Sequence[JaiminiTier] | Mapping[JaiminiTier, int] | None = None,
+    warrants: Sequence[UniversalWarrant] | None = None,
+    eligible_predicates: AbstractSet[str] | None = None,
 ) -> MimamsaResolutionResult:
     """Resolve conflicts among premises using Gunapradhana, Jaimini 6-tier, and Syadvada.
 
@@ -330,12 +387,17 @@ def resolve_mimamsa_conflicts(
     rank_map = _build_tier_rank_map(custom_tier_order)
     tier_order_used = sorted(CANONICAL_JAIMINI_ORDER, key=lambda t: rank_map[t])
 
-    # Fail-closed: unverified or unchecked source-grounded premises cannot participate
-    # in conflict arbitration or defeat verified rules.
+    # Fail-closed: unverified or unchecked source-grounded premises (and unbacked
+    # ANUMANA_INFERRED / UPAMANA_ANALOGY premises) cannot participate in conflict
+    # arbitration or defeat verified rules.
+    backed_predicates = _compute_grounded_derived_predicates(premises, warrants)
+    if eligible_predicates is not None:
+        backed_predicates |= set(eligible_predicates)
+
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if not is_eligible_for_arbitration(p):
+        if not is_eligible_for_arbitration(p, eligible_predicates=backed_predicates):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)
@@ -515,6 +577,8 @@ def resolve_western_canons(
     premises: list[Premise],
     *,
     query_scope: SyadvadaScope | None = None,
+    warrants: Sequence[UniversalWarrant] | None = None,
+    eligible_predicates: AbstractSet[str] | None = None,
 ) -> MimamsaResolutionResult:
     """Resolve conflicts using ONLY Western legal canons (Arm 3 control):
 
@@ -522,10 +586,14 @@ def resolve_western_canons(
     2. Lex posterior: strictly later `scope.temporal_epoch` overrides earlier rule.
     Deliberately ignores Jaimini's 6-tier text/structural precedence hierarchy.
     """
+    backed_predicates = _compute_grounded_derived_predicates(premises, warrants)
+    if eligible_predicates is not None:
+        backed_predicates |= set(eligible_predicates)
+
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if not is_eligible_for_arbitration(p):
+        if not is_eligible_for_arbitration(p, eligible_predicates=backed_predicates):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)

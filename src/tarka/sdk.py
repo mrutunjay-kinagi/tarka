@@ -101,7 +101,11 @@ class InstructionBlock(BaseModel):
     role: str = Field(default="SYSTEM_POLICY", min_length=1)
     jaimini_tier: JaiminiTier | None = None
     conditions: list[str] = Field(default_factory=list)
+    exclusive_groups: dict[str, str] = Field(default_factory=dict)
     temporal_epoch: int | None = None
+    effective_until: int | None = None
+    revoked: bool = False
+    supersedes_premise_ids: list[str] = Field(default_factory=list)
     is_normative: bool | None = None
     # Optional pre-structured fields enabling zero-LLM deterministic arbitration
     predicate: str | None = None
@@ -282,6 +286,7 @@ class TarkaVerifier:
         mimamsa_res = resolve_mimamsa_conflicts(
             pratyaksha_rep.verified_premises,
             query_scope=ext.query_scope,
+            warrants=ext.warrants,
         )
         nyaya_res = verify_nyaya_z3(
             mimamsa_res.resolved_premises,
@@ -380,9 +385,11 @@ class TarkaVerifier:
         ignored_ids = [b.source_id for b in non_normative_blocks]
 
         merged_conditions: set[str] = set(active_conditions or [])
+        merged_excl_groups: dict[str, str] = {}
         resolved_epoch = temporal_epoch
         for nb in non_normative_blocks:
             merged_conditions.update(nb.conditions)
+            merged_excl_groups.update(nb.exclusive_groups)
             if nb.temporal_epoch is not None and resolved_epoch is None:
                 resolved_epoch = nb.temporal_epoch
 
@@ -399,6 +406,7 @@ class TarkaVerifier:
             query_scope = SyadvadaScope(
                 domain="agent_policy",
                 conditions=frozenset(merged_conditions),
+                exclusive_groups=merged_excl_groups,
                 temporal_epoch=resolved_epoch,
             )
             premises = [
@@ -417,11 +425,16 @@ class TarkaVerifier:
                     scope=SyadvadaScope(
                         domain="agent_policy",
                         conditions=frozenset(b.conditions),
+                        exclusive_groups=dict(b.exclusive_groups),
                         temporal_epoch=b.temporal_epoch,
+                        effective_until=b.effective_until,
+                        revoked=b.revoked,
+                        supersedes_premise_ids=list(b.supersedes_premise_ids),
                     ),
                     verbatim_quote=b.text,
                     source_id=b.source_id,
                     modality=b.modality,
+                    supersedes_premise_ids=list(b.supersedes_premise_ids),
                 )
                 for idx, b in enumerate(normative_blocks)
             ]
@@ -462,22 +475,51 @@ class TarkaVerifier:
             # Filter out any premise accidentally extracted from a non-normative block
             ignored_set = set(ignored_ids)
             premises = [p for p in ext.premises if p.source_id not in ignored_set]
-            # Apply explicit role/tier overrides when caller provided `jaimini_tier` on a block
-            tier_overrides = {
-                b.source_id: b.jaimini_tier
-                for b in normative_blocks
-                if b.jaimini_tier is not None
-            }
-            if tier_overrides:
-                premises = [
-                    p.model_copy(update={"jaimini_tier": tier_overrides[p.source_id]})
-                    if p.source_id in tier_overrides
-                    else p
-                    for p in premises
-                ]
+            # Forward explicit caller-supplied block metadata (tier, exclusive_groups,
+            # effective_until, revoked, supersedes_premise_ids) onto extracted premises.
+            block_by_source = {b.source_id: b for b in normative_blocks}
+            merged_premises: list[Premise] = []
+            for p in premises:
+                blk = block_by_source.get(p.source_id)
+                if blk is None:
+                    merged_premises.append(p)
+                    continue
+                new_tier = blk.jaimini_tier if blk.jaimini_tier is not None else p.jaimini_tier
+                new_excl = {**p.scope.exclusive_groups, **blk.exclusive_groups}
+                new_eff_until = (
+                    blk.effective_until
+                    if blk.effective_until is not None
+                    else p.scope.effective_until
+                )
+                new_revoked = bool(p.scope.revoked or blk.revoked)
+                new_supersedes = list(
+                    dict.fromkeys([*p.supersedes_premise_ids, *blk.supersedes_premise_ids])
+                )
+                new_scope_supersedes = list(
+                    dict.fromkeys([*p.scope.supersedes_premise_ids, *blk.supersedes_premise_ids])
+                )
+                new_scope = p.scope.model_copy(
+                    update={
+                        "exclusive_groups": new_excl,
+                        "effective_until": new_eff_until,
+                        "revoked": new_revoked,
+                        "supersedes_premise_ids": new_scope_supersedes,
+                    }
+                )
+                merged_premises.append(
+                    p.model_copy(
+                        update={
+                            "jaimini_tier": new_tier,
+                            "scope": new_scope,
+                            "supersedes_premise_ids": new_supersedes,
+                        }
+                    )
+                )
+            premises = merged_premises
             query_scope = SyadvadaScope(
                 domain=ext.query_scope.domain,
                 conditions=ext.query_scope.conditions | frozenset(merged_conditions),
+                exclusive_groups={**ext.query_scope.exclusive_groups, **merged_excl_groups},
                 temporal_epoch=(
                     resolved_epoch
                     if resolved_epoch is not None
@@ -492,6 +534,7 @@ class TarkaVerifier:
         mimamsa_res = resolve_mimamsa_conflicts(
             pratyaksha_rep.verified_premises,
             query_scope=query_scope,
+            warrants=warrants,
         )
         nyaya_res = verify_nyaya_z3(
             mimamsa_res.resolved_premises,
@@ -621,6 +664,7 @@ class TarkaVerifier:
         mimamsa_res = resolve_mimamsa_conflicts(
             pratyaksha_rep.verified_premises,
             query_scope=None,
+            warrants=ext.warrants,
         )
         nyaya_res = verify_nyaya_z3(
             mimamsa_res.resolved_premises,

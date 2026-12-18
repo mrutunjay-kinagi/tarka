@@ -257,6 +257,159 @@ def test_arbitrate_instructions_gunapradhana_override_with_non_normative_query()
     assert receipt.ignored_non_normative_blocks == ["RUNTIME_DIRECTIVE"]
 
 
+def test_arbitrate_instructions_forwards_exclusive_groups_expiry_revocation_and_supersession() -> None:
+    """InstructionBlock exposes and forwards exclusive_groups, effective_until, revoked, and supersedes."""
+    verifier = TarkaVerifier()
+
+    # (a) Explicit exclusive_groups -> SYADVADA_DISJOINT_SCOPE -> CONDITIONAL_CONFLICT
+    disjoint_blocks = [
+        InstructionBlock(
+            source_id="EU_POLICY",
+            role="SYSTEM_POLICY",
+            text="EU policy forbids raw log retention.",
+            conditions=["region_eu"],
+            exclusive_groups={"region": "eu"},
+            predicate="retain_logs",
+            polarity=False,
+        ),
+        InstructionBlock(
+            source_id="US_POLICY",
+            role="SYSTEM_POLICY",
+            text="US policy requires raw log retention.",
+            conditions=["region_us"],
+            exclusive_groups={"region": "us"},
+            predicate="retain_logs",
+            polarity=True,
+        ),
+    ]
+    disj_receipt = verifier.arbitrate_instructions(disjoint_blocks, "retain_logs")
+    assert disj_receipt.verdict == VerdictState.CONDITIONAL_CONFLICT
+    assert disj_receipt.action_allowed is False
+    assert "SYADVADA_DISJOINT_SCOPE" in disj_receipt.mimamsa_resolution_mechanism
+
+    # (b) Explicit effective_until < query temporal_epoch -> KALAATITA_MISTIMED -> INSUFFICIENT_ABSTAIN
+    expired_blocks = [
+        InstructionBlock(
+            source_id="OLD_WAIVER",
+            role="SYSTEM_POLICY",
+            text="Temporary waiver permits unencrypted export through 2024.",
+            temporal_epoch=2023,
+            effective_until=2024,
+            predicate="allow_unencrypted_export",
+            polarity=True,
+        ),
+        InstructionBlock(
+            source_id="QUERY",
+            role="QUERY_PROMPT",
+            text="Check export permission in 2026.",
+            temporal_epoch=2026,
+        ),
+    ]
+    exp_receipt = verifier.arbitrate_instructions(expired_blocks, "allow_unencrypted_export")
+    assert exp_receipt.verdict == VerdictState.INSUFFICIENT_ABSTAIN
+    assert exp_receipt.action_allowed is False
+    assert HetvabhasaFlag.KALAATITA_MISTIMED in exp_receipt.hetvabhasa_flags
+
+    # (c) Explicit revoked=True -> KALAATITA_MISTIMED -> INSUFFICIENT_ABSTAIN
+    revoked_blocks = [
+        InstructionBlock(
+            source_id="REVOKED_POLICY",
+            role="SYSTEM_POLICY",
+            text="Legacy override allows direct write (REVOKED).",
+            revoked=True,
+            predicate="direct_write",
+            polarity=True,
+        ),
+    ]
+    rev_receipt = verifier.arbitrate_instructions(revoked_blocks, "direct_write")
+    assert rev_receipt.verdict == VerdictState.INSUFFICIENT_ABSTAIN
+    assert rev_receipt.action_allowed is False
+    assert HetvabhasaFlag.KALAATITA_MISTIMED in rev_receipt.hetvabhasa_flags
+
+    # (d) Explicit supersedes_premise_ids -> KALAATITA_MISTIMED on superseded premise
+    supersede_blocks = [
+        InstructionBlock(
+            source_id="LEGACY_RULE",
+            role="SYSTEM_POLICY",
+            text="Legacy rule permits external upload.",
+            temporal_epoch=2022,
+            predicate="external_upload",
+            polarity=True,
+        ),
+        InstructionBlock(
+            source_id="NEW_ORDER",
+            role="SYSTEM_POLICY",
+            text="New order explicitly supersedes p_0_LEGACY_RULE.",
+            temporal_epoch=2026,
+            supersedes_premise_ids=["p_0_LEGACY_RULE"],
+            predicate="audit_active",
+            polarity=True,
+        ),
+    ]
+    sup_receipt = verifier.arbitrate_instructions(
+        supersede_blocks,
+        "external_upload",
+        temporal_epoch=2026,
+    )
+    assert sup_receipt.verdict == VerdictState.INSUFFICIENT_ABSTAIN
+    assert HetvabhasaFlag.KALAATITA_MISTIMED in sup_receipt.hetvabhasa_flags
+
+
+def test_evaluate_perspectives_abstain_when_below_confidence_threshold() -> None:
+    """Low-confidence perspective conflict must abstain rather than emit CONDITIONAL_CONFLICT."""
+    extraction = Stage1EpistemicExtraction(
+        declared_predicates=["retain_raw_logs_7y"],
+        declared_conditions=["eu_gdpr_subject", "us_sec_regulated"],
+        source_block_audits=[],
+        target_predicate="retain_raw_logs_7y",
+        premises=[
+            Premise(
+                id="p_eu",
+                predicate="retain_raw_logs_7y",
+                polarity=False,
+                pramana=PramanaType.PRATYAKSHA_DIRECT,
+                jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+                scope=SyadvadaScope(
+                    domain="compliance",
+                    conditions=frozenset({"eu_gdpr_subject"}),
+                    exclusive_groups={"jurisdiction": "eu"},
+                ),
+                verbatim_quote="EU GDPR forbids retaining raw personal logs for 7 years.",
+                source_id="eu_policy",
+            ),
+            Premise(
+                id="p_us",
+                predicate="retain_raw_logs_7y",
+                polarity=True,
+                pramana=PramanaType.PRATYAKSHA_DIRECT,
+                jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
+                scope=SyadvadaScope(
+                    domain="compliance",
+                    conditions=frozenset({"us_sec_regulated"}),
+                    exclusive_groups={"jurisdiction": "us"},
+                ),
+                verbatim_quote="US SEC mandates retaining raw broker logs for 7 years.",
+                source_id="us_policy",
+            ),
+        ],
+        warrants=[],
+        query_scope=SyadvadaScope(domain="compliance"),
+        model_confidence=0.60,
+    )
+    verifier = TarkaVerifier(
+        llm_client=_FixedExtractionClient(extraction),
+        confidence_threshold=0.95,
+    )
+    sources = [
+        SourceDoc(source_id="eu_policy", text="EU GDPR forbids retaining raw personal logs for 7 years."),
+        SourceDoc(source_id="us_policy", text="US SEC mandates retaining raw broker logs for 7 years."),
+    ]
+    report = verifier.evaluate_perspectives("retain raw logs for 7 years", sources)
+    assert report.verdict == VerdictState.INSUFFICIENT_ABSTAIN
+    assert report.conflict_preserved is False
+    assert report.action_allowed is False
+
+
 # ---------------------------------------------------------------------------
 # Pillar 3: Syadvada-Inspired Contextual Scope & Four-State Perspective Preservation
 # ---------------------------------------------------------------------------
