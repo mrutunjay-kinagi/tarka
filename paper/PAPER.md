@@ -2,7 +2,7 @@
 
 *Computational Inspirations from Navya-Nyāya, Pūrva Mīmāṃsā and Pāṇinian Grammar*
 
-**Mrutunjay Kinagi** · December 2026 · [`github.com/mrutunjay-kinagi/tarka`](https://github.com/mrutunjay-kinagi/tarka)  
+**Mrutunjay Kinagi** · December 2026 · [`github.com/mrutunjay-kinagi/tarka`](https://github.com/mrutunjay-kinagi/tarka) · DOI: [`10.5281/zenodo.25387736`](https://doi.org/10.5281/zenodo.25387736)  
 *LaTeX source:* [`paper/main.tex`](main.tex) · *Compiled PDF:* [`paper/Tarka_2026.pdf`](Tarka_2026.pdf)
 
 ---

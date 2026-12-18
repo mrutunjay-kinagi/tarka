@@ -1,6 +1,7 @@
 # Tarka
 
 [![CI](https://github.com/mrutunjay-kinagi/tarka/actions/workflows/ci.yml/badge.svg)](https://github.com/mrutunjay-kinagi/tarka/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25387736.svg)](https://doi.org/10.5281/zenodo.25387736)
 
 **Zero-training neuro-symbolic middleware for evidence grounding, policy conflict resolution, and rule-execution verification.**  
 *Computational inspirations from Navya-Nyāya, Pūrva Mīmāṃsā, Jaina Syādvāda, and Pāṇinian grammar.*
@@ -294,6 +295,7 @@ tests/                            # 57 deterministic unit, cookbook, solver, Pan
   year         = {2026},
   version      = {0.3.2},
   license      = {Apache-2.0},
+  doi          = {10.5281/zenodo.25387736},
   url          = {https://github.com/mrutunjay-kinagi/tarka}
 }
 ```

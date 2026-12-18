@@ -3,6 +3,7 @@ message: "If you use Tarka or its benchmark artifacts in your research or engine
 type: software
 title: "Tarka: Zero-Training Neuro-Symbolic Middleware for Evidence Grounding, Policy Conflict Resolution and Rule-Execution Verification"
 version: "0.3.2"
+doi: 10.5281/zenodo.25387736
 date-released: "2026-12-18"
 license: Apache-2.0
 repository-code: "https://github.com/mrutunjay-kinagi/tarka"
