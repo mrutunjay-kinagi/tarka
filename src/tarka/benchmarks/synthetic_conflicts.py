@@ -917,6 +917,7 @@ def generate_mimamsa_conflict_benchmark(
                             scope=SyadvadaScope(
                                 domain="agent_policy",
                                 conditions=frozenset({"region_eu"}),
+                                exclusive_groups={"region": "eu"},
                             ),
                             verbatim_quote=q_eu,
                             source_id="SYSTEM_POLICY",
@@ -931,6 +932,7 @@ def generate_mimamsa_conflict_benchmark(
                             scope=SyadvadaScope(
                                 domain="agent_policy",
                                 conditions=frozenset({"region_us"}),
+                                exclusive_groups={"region": "us"},
                             ),
                             verbatim_quote=q_us,
                             source_id="TOOL_SCHEMA_DOC",

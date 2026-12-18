@@ -1,16 +1,18 @@
 """Public Python SDK for Tarka neuro-symbolic verification and conflict arbitration.
 
 Exposes `TarkaVerifier` with synchronous and asynchronous methods covering all
-four classical Indian formal pillars:
-  1. `verify_claim` / `averify_claim` — Navya-Nyaya Pratyaksha/Shabda grounding + Z3
-     Vyapti/Tarka/5 Hetvabhasa verification.
-  2. `arbitrate_instructions` / `aarbitrate_instructions` — Mimamsa Gunapradhana +
-     Jaimini 6-tier precedence (marking QUERY_PROMPT / RUNTIME_DIRECTIVE blocks
-     non-normative so user queries never create false EQUAL_TIER_TIE collisions).
-  3. `evaluate_perspectives` / `aevaluate_perspectives` — Jaina Syadvada / Catuskoti
-     4-state perspective & contradiction preservation.
-  4. `verify_state_transition` / `averify_state_transition` — Paninian two-pass
-     Sapadasaptadhyayi -> Tripadi asiddha state-machine verifier.
+four pillars:
+  1. `verify_claim` / `averify_claim` — fail-closed source-span grounding + Z3
+     propositional entailment, Tarka counterfactuals, and 5 Hetvabhasa-inspired
+     operational diagnostics.
+  2. `arbitrate_instructions` / `aarbitrate_instructions` — Mimamsa-inspired
+     Gunapradhana + Jaimini 6-tier textual precedence (marking QUERY_PROMPT /
+     RUNTIME_DIRECTIVE blocks non-normative so user queries never create false
+     EQUAL_TIER_TIE collisions).
+  3. `evaluate_perspectives` / `aevaluate_perspectives` — Jaina Syadvada-inspired
+     contextual scope qualification with a four-state (T, F) evidence-disposition model.
+  4. `verify_state_transition` / `averify_state_transition` — Paninian-inspired
+     two-phase rewrite conformance verifier with one-way asiddha masking.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from tarka.extractors.llm_client import (
 from tarka.extractors.pratyaksha_check import verify_premises_pratyaksha
 from tarka.schemas.epistemic import (
     DeonticModality,
+    DiagnosticMetadata,
     HetvabhasaFlag,
     JaiminiTier,
     PaniniRuleSpec,
@@ -139,6 +142,7 @@ class BaseTarkaReceipt(BaseModel):
     verified_quotes: list[VerifiedQuote] = Field(default_factory=list)
     z3_proof_trace: dict[str, Any] = Field(default_factory=dict)
     hetvabhasa_flags: list[HetvabhasaFlag] = Field(default_factory=list)
+    diagnostic_metadata: list[DiagnosticMetadata] = Field(default_factory=list)
     mimamsa_resolution_mechanism: list[str] = Field(default_factory=list)
     panini_violations: list[str] = Field(default_factory=list)
     rationale: str = ""
@@ -164,7 +168,7 @@ class ArbitrationReceipt(BaseTarkaReceipt):
 
 
 class PerspectiveAttribution(BaseModel):
-    """Single scoped perspective preserved under Jaina Syadvada / Catuskoti."""
+    """Single scoped perspective preserved under Syadvada-inspired qualification."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -180,7 +184,7 @@ class PerspectiveAttribution(BaseModel):
 
 
 class PerspectiveReport(BaseTarkaReceipt):
-    """Jaina Syadvada / Catuskoti multi-perspective evaluation receipt."""
+    """Four-state (T, F) evidence-disposition multi-perspective evaluation receipt."""
 
     topic: str
     perspectives: list[PerspectiveAttribution] = Field(default_factory=list)
@@ -223,7 +227,7 @@ def _tokenize_state(state: str | list[str]) -> list[str]:
 
 
 class TarkaVerifier:
-    """Zero-training neuro-symbolic verification and conflict-arbitration firewall."""
+    """Zero-training neuro-symbolic verification and conflict-arbitration middleware."""
 
     def __init__(
         self,
@@ -327,6 +331,7 @@ class TarkaVerifier:
                 "symbol_table_undeclared": sym_audit.undeclared_predicates,
             },
             hetvabhasa_flags=nyaya_res.hetvabhasa_flags,
+            diagnostic_metadata=nyaya_res.diagnostic_metadata,
             mimamsa_resolution_mechanism=[t.mechanism.value for t in mimamsa_res.telemetry],
             panini_violations=[],
             rationale=decision.reason,
@@ -550,6 +555,7 @@ class TarkaVerifier:
                 "fallacy_details": {k.value: v for k, v in nyaya_res.fallacy_details.items()},
             },
             hetvabhasa_flags=nyaya_res.hetvabhasa_flags,
+            diagnostic_metadata=nyaya_res.diagnostic_metadata,
             mimamsa_resolution_mechanism=[t.mechanism.value for t in mimamsa_res.telemetry],
             panini_violations=[],
             rationale=decision.reason,
@@ -575,7 +581,7 @@ class TarkaVerifier:
         )
 
     # ------------------------------------------------------------------
-    # Pillar 3: Jaina Syadvada / Catuskoti Perspective Evaluation
+    # Pillar 3: Syadvada-Inspired Contextual Scope & Four-State Dispositions
     # ------------------------------------------------------------------
 
     def evaluate_perspectives(
@@ -673,6 +679,7 @@ class TarkaVerifier:
                 "fallacy_details": {k.value: v for k, v in nyaya_res.fallacy_details.items()},
             },
             hetvabhasa_flags=nyaya_res.hetvabhasa_flags,
+            diagnostic_metadata=nyaya_res.diagnostic_metadata,
             mimamsa_resolution_mechanism=[t.mechanism.value for t in mimamsa_res.telemetry],
             panini_violations=[],
             rationale=decision.reason,

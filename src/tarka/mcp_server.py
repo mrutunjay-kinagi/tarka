@@ -1,8 +1,8 @@
-"""MCP stdio tool server (`tarka-mcp`) exposing all four Tarka verification pillars.
+"""MCP stdio verification and arbitration service (`tarka-mcp`).
 
 Any MCP-compatible AI agent (Claude Desktop, Cursor, Antigravity CLI, LangGraph)
-can attach to `tarka-mcp` over stdio as a live neuro-symbolic verification and
-normative policy-arbitration firewall.
+can attach to `tarka-mcp` over stdio as a neuro-symbolic verification and
+normative policy-arbitration service.
 """
 
 from __future__ import annotations
@@ -27,9 +27,11 @@ def create_mcp_server(verifier: TarkaVerifier | None = None) -> MCPServer:
     server = MCPServer(
         name="tarka",
         instructions=(
-            "Tarka neuro-symbolic verification and normative conflict-arbitration firewall "
-            "(Navya-Nyaya Z3, Mimamsa 6-tier precedence, Jaina Syadvada/Catuskoti, and "
-            "Panini two-pass state-machine verification)."
+            "Tarka MCP-based verification and arbitration service: fail-closed source-span "
+            "grounding, Z3 propositional entailment with operational diagnostics inspired by "
+            "Hetvabhasa classifications, Mimamsa-inspired 6-tier precedence, Jaina Syadvada "
+            "contextual scope qualification with a four-state (T, F) evidence-disposition model, "
+            "and Paninian-inspired two-phase rewrite conformance verification."
         ),
     )
 
@@ -39,11 +41,12 @@ def create_mcp_server(verifier: TarkaVerifier | None = None) -> MCPServer:
         sources: list[SourceDoc],
         confidence_threshold: float = 0.95,
     ) -> VerificationReceipt:
-        """Verify a factual or logical claim against source documents via Navya-Nyaya + Z3.
+        """Verify a factual or logical claim against source documents via Z3 entailment.
 
-        Enforces verbatim Pratyaksha/Shabda span grounding, compiles grounded premises and
-        universal warrants (Vyapti) into Z3, runs Tarka counterfactual refutation, and
-        checks all 5 Hetvabhasa fallacies before returning a 4-state receipt.
+        Enforces fail-closed source-span grounding, compiles verified premises and
+        supplied conditional warrants into Z3 propositional entailment, runs Tarka
+        counterfactual refutation, and reports operational diagnostics inspired by
+        Hetvabhasa classifications in a four-state (T, F) evidence-disposition receipt.
         """
         return await engine.averify_claim(
             claim=claim,
@@ -81,11 +84,11 @@ def create_mcp_server(verifier: TarkaVerifier | None = None) -> MCPServer:
         sources: list[SourceDoc],
         confidence_threshold: float = 0.95,
     ) -> PerspectiveReport:
-        """Evaluate competing scoped perspectives via Jaina Syadvada / Catuskoti 4-state logic.
+        """Evaluate competing scoped perspectives under a four-state (T, F) evidence-disposition model.
 
-        Preserves genuine disjoint-scope or irreconcilable equal-tier conflicts as
-        `CONDITIONAL_CONFLICT` with explicit per-source scope attributions instead of
-        hallucinating false binary consensus.
+        Uses Jaina Syadvada-inspired contextual scope qualification to preserve explicitly
+        disjoint scopes or irreconcilable equal-tier conflicts as `CONDITIONAL_CONFLICT`
+        with explicit per-source scope attributions instead of forcing binary consensus.
         """
         return await engine.aevaluate_perspectives(
             topic=topic,

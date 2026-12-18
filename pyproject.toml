@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tarka"
-version = "0.2.0"
-description = "Zero-training neuro-symbolic verification and normative conflict-resolution framework inspired by Navya-Nyaya, Mimamsa, Jaina Syadvada/Catuskoti, and Panini's Ashtadhyayi."
+version = "0.3.0"
+description = "Zero-training neuro-symbolic middleware for evidence grounding, policy conflict resolution, and rule-execution verification."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Mrutunjay Kinagi" }]

@@ -1,11 +1,11 @@
-"""Calibrated epistemic abstention gate (Nirnaya / Catuskoti 4-state verdict).
+"""Four-state (T, F) evidence-disposition and confidence-thresholded abstention gate.
 
-Combines Mimamsa conflict resolution and Navya-Nyaya Z3 proof results into a
-deterministic 4-state verdict:
-  - CONDITIONAL_CONFLICT: Disjoint valid scopes or tied specificity/JaiminiTier.
-  - REFUTED: Z3 proves Not(target) (VIRUDDHA_CONTRADICTORY) with no blocking fallacies.
-  - SUPPORTED: Z3 proves target (Tarka counterfactual UNSAT) with zero Hetvabhasa flags.
-  - INSUFFICIENT_ABSTAIN: Any non-VIRUDDHA Hetvabhasa flag, unproved Z3 entailment,
+Combines Mimamsa-inspired conflict resolution and Z3 propositional entailment into a
+deterministic four-state (T, F) evidence-disposition verdict:
+  - CONDITIONAL_CONFLICT: Explicitly disjoint scopes or tied specificity/JaiminiTier.
+  - REFUTED: Z3 proves Not(target) (VIRUDDHA_CONTRADICTORY) with no blocking diagnostics.
+  - SUPPORTED: Z3 proves target (Tarka counterfactual UNSAT) with zero blocking diagnostics.
+  - INSUFFICIENT_ABSTAIN: Any non-VIRUDDHA diagnostic flag, unproved Z3 entailment,
     inconsistent KB, or model confidence below calibrated threshold.
 """
 
@@ -45,8 +45,8 @@ def decide_verdict(
         else (nyaya_result.target_predicate if nyaya_result is not None else None)
     )
 
-    # 1. Syadvada / Catuskoti conflict preservation takes precedence when opposing
-    #    grounded rules survive on the target predicate (or overall when no target given).
+    # 1. Conflict preservation takes precedence when opposing grounded rules survive
+    #    on the target predicate (or overall when no target is specified).
     if mimamsa_result is not None and mimamsa_result.has_conditional_conflict:
         conflict_matches = (
             mimamsa_result.has_conflict_on(target_pred)

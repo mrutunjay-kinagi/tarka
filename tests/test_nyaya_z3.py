@@ -24,6 +24,7 @@ def _grounded_premise(
     temporal_epoch: int | None = None,
     effective_until: int | None = None,
     revoked: bool = False,
+    supersedes_premise_ids: list[str] | None = None,
     conditions: frozenset[str] = frozenset(),
     pratyaksha_verified: bool | None = True,
     verbatim_quote: str | None = "verified span",
@@ -40,10 +41,12 @@ def _grounded_premise(
             temporal_epoch=temporal_epoch,
             effective_until=effective_until,
             revoked=revoked,
+            supersedes_premise_ids=list(supersedes_premise_ids or []),
         ),
         verbatim_quote=verbatim_quote,
         source_id="src1",
         pratyaksha_verified=pratyaksha_verified,
+        supersedes_premise_ids=list(supersedes_premise_ids or []),
     )
 
 
@@ -289,6 +292,41 @@ def test_kalaatita_mistimed_expired_revoked_and_standing_policy() -> None:
     assert res_standing.entails_target is True
     assert HetvabhasaFlag.KALAATITA_MISTIMED not in res_standing.hetvabhasa_flags
     assert decide_verdict(nyaya_result=res_standing).verdict == VerdictState.SUPPORTED
+
+    # 4. Newer timestamp alone WITHOUT supersedes_premise_ids must NOT implicitly invalidate older policy
+    p_newer_unlinked = _grounded_premise(
+        "p_2026_other", "legacy_token_valid", True, temporal_epoch=2026
+    )
+    res_coexist = verify_nyaya_z3(
+        [p_standing, p_newer_unlinked],
+        warrants,
+        ("allow_login", True),
+        query_scope=SyadvadaScope(domain="security", temporal_epoch=2026),
+    )
+    assert res_coexist.entails_target is True
+    assert HetvabhasaFlag.KALAATITA_MISTIMED not in res_coexist.hetvabhasa_flags
+
+    # 5. Explicit supersedes_premise_ids DOES trigger KALAATITA_MISTIMED on superseded premise
+    p_superseder = _grounded_premise(
+        "p_2026_rev",
+        "modern_policy_notice",
+        True,
+        temporal_epoch=2026,
+        supersedes_premise_ids=["p_2023"],
+    )
+    res_sup = verify_nyaya_z3(
+        [p_standing, p_superseder],
+        warrants,
+        ("allow_login", True),
+        query_scope=SyadvadaScope(domain="security", temporal_epoch=2026),
+    )
+    assert res_sup.entails_target is False
+    assert HetvabhasaFlag.KALAATITA_MISTIMED in res_sup.hetvabhasa_flags
+    assert any(
+        d.flag == HetvabhasaFlag.KALAATITA_MISTIMED
+        and d.approximation_level == "structural_approximation"
+        for d in res_sup.diagnostic_metadata
+    )
 
 
 def test_fail_closed_grounding_rejects_unverified_none_even_with_quote() -> None:

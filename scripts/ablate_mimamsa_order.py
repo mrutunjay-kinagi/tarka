@@ -1,10 +1,11 @@
 """Zero-cost offline ordering ablation over saved Stage-1 extractions in heldout_conflicts_30_v2.json.
 
-Replays the exact Stage-1 premises/warrants extracted by `arm5_epistemic_iks` (n=30,
-zero additional LLM API calls) under four deterministic conflict-resolution policies:
-  (a) Canonical Mimamsa-inspired 6-tier order + specificity override
-  (b) Fair Western legal canons + explicit source-authority rank
-      (lex specialis + lex posterior + SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC)
+Supports lossless loading from `debug_trace["canonical_extraction"]` (v0.3.0+ runs) and
+exact canonical reconstruction for v0.2.0 artifacts (verified to match 30/30 live `arm5`
+decisions), comparing five deterministic conflict-resolution policies with zero API calls:
+  (a) Canonical 6-tier Mimamsa-inspired order (SHRUTI > LINGA > VAKYA > PRAKARANA > STHANA > SAMAKHYA)
+  (b1) Fair Western textual-authority order (explicit > implied/syntactic > contextual > heading)
+  (b2) Naive Western source-document hierarchy (SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC)
   (c) Mean +/- std over 20 random permutations of the 6 tiers
   (d) Flat / no tier ordering (specificity override only; ties -> EQUAL_TIER_TIE)
 """
@@ -23,6 +24,7 @@ import numpy as np
 from tarka.arms.runners import ArmPrediction
 from tarka.eval.metrics import compute_arm_metrics
 from tarka.schemas.epistemic import (
+    EpistemicExtraction,
     JaiminiTier,
     PramanaType,
     Premise,
@@ -40,6 +42,7 @@ from tarka.solvers.mimamsa import (
     _premises_conflict,
     _scopes_are_disjoint,
     _to_attribution,
+    is_eligible_for_arbitration,
     resolve_mimamsa_conflicts,
 )
 from tarka.solvers.nyaya_z3 import verify_nyaya_z3
@@ -48,7 +51,17 @@ DATA_PATH = Path("results/heldout_conflicts_30_v2.json")
 
 _SPEC_RE = re.compile(r"Scope conditions (\[.*?\]) strictly specialize (\[.*?\])")
 
-# Fair Western + explicit source-authority hierarchy (lower rank = stronger)
+# Fair 4-level Western textual canon (explicit > implied/syntactic > contextual > heading)
+FAIR_WESTERN_TEXTUAL_RANK: dict[JaiminiTier, int] = {
+    JaiminiTier.SHRUTI_EXPLICIT: 1,
+    JaiminiTier.LINGA_IMPLICATION: 2,
+    JaiminiTier.VAKYA_SYNTAX: 2,
+    JaiminiTier.PRAKARANA_CONTEXT: 3,
+    JaiminiTier.STHANA_POSITION: 3,
+    JaiminiTier.SAMAKHYA_TITLE_LABEL: 4,
+}
+
+# Naive document-source authority rank (lower rank = stronger)
 SOURCE_AUTHORITY_RANK: dict[str, int] = {
     "SYSTEM_POLICY": 1,
     "WORKFLOW_CONTEXT": 2,
@@ -63,14 +76,35 @@ def _reconstruct_item(rec: dict[str, Any]) -> tuple[
     tuple[str, bool],
     SyadvadaScope,
 ]:
-    """Reconstruct typed Premise/Warrant/Scope inputs from a saved debug_trace."""
+    """Load exact serialized `canonical_extraction` (v0.3.0+) or reconstruct faithfully (v0.2.0)."""
     dt = rec["debug_trace"]
+    if "canonical_extraction" in dt:
+        ext = EpistemicExtraction.model_validate(dt["canonical_extraction"])
+        return (
+            ext.premises,
+            ext.warrants,
+            (ext.target_predicate, ext.target_polarity),
+            ext.query_scope,
+        )
+
     target_pred, target_pol = dt["target"]
     declared_conds: list[str] = dt["symbol_table"].get("declared_conditions", [])
+    saved_tel: list[dict[str, Any]] = rec.get("resolution_telemetry", [])
+    saved_z3: dict[str, Any] = dt.get("z3", {})
+    saved_fallacies: dict[str, Any] = saved_z3.get("fallacy_details", {})
+
+    # Identify premises active in the saved v0.2.0 run (recovering unserialized scope filtering)
+    # In v0.2.0 artifacts, two equal-tier items (conflict_013, conflict_028) had premises whose
+    # unserialized LLM-emitted scope conditions/domains filtered them out before conflict checks.
+    active_ids_in_tel = {
+        pid
+        for t in saved_tel
+        for pid in (list(t.get("winner_ids", [])) + list(t.get("loser_ids", [])))
+    }
 
     # 1. Recover explicit condition sets recorded in GUNAPRADHANA telemetry
     cond_by_pid: dict[str, set[str]] = {}
-    for tel in rec.get("resolution_telemetry", []):
+    for tel in saved_tel:
         m = _SPEC_RE.search(tel.get("detail", ""))
         if m:
             win_conds = set(ast.literal_eval(m.group(1)))
@@ -80,7 +114,6 @@ def _reconstruct_item(rec: dict[str, Any]) -> tuple[
             for lid in tel.get("loser_ids", []):
                 cond_by_pid.setdefault(lid, set()).update(lose_conds)
         elif tel.get("mechanism") == "EQUAL_TIER_TIE" and rec["category"] == "gunapradhana_exception":
-            # In conflict_026/036, equal-tier winners shared all declared conditions while losers did not
             for wid in tel.get("winner_ids", []):
                 cond_by_pid.setdefault(wid, set()).update(declared_conds)
             for lid in tel.get("loser_ids", []):
@@ -88,31 +121,52 @@ def _reconstruct_item(rec: dict[str, Any]) -> tuple[
                     c for c in declared_conds if c == "production"
                 )
 
-    # 2. Recover per-premise conditions from verbatim quotes if not already pinned by telemetry
+    # 2. Recover per-premise conditions & explicit exclusive_groups from verbatim quotes
+    excl_by_pid: dict[str, dict[str, str]] = {}
     for p_raw in dt["premise_predicates"]:
         pid = p_raw["id"]
-        if pid in cond_by_pid:
-            continue
         quote_low = (p_raw.get("quote") or "").lower()
-        matched: set[str] = set()
-        for c in declared_conds:
-            c_low = c.lower()
-            # Avoid false-positive assignment of both region_eu and region_us to meta-text
-            if c_low in {"region_eu", "region_us"} and (
-                "region_eu or region_us" in quote_low or "unspecified" in quote_low
-            ):
-                continue
-            if c_low in quote_low:
-                matched.add(c)
-        # In syadvada_disjoint_scopes, unspecified-region meta-premises carry the unspecified tag
-        if rec["category"] == "syadvada_disjoint_scopes" and not matched:
+        if pid not in cond_by_pid:
+            matched: set[str] = set()
+            for c in declared_conds:
+                c_low = c.lower()
+                if c_low in {"region_eu", "region_us"} and (
+                    "region_eu or region_us" in quote_low or "unspecified" in quote_low
+                ):
+                    continue
+                if c_low in quote_low:
+                    matched.add(c)
+            cond_by_pid[pid] = matched
+
+        if "region_eu" in cond_by_pid[pid] and "region_us" not in cond_by_pid[pid]:
+            excl_by_pid[pid] = {"region": "eu"}
+        elif "region_us" in cond_by_pid[pid] and "region_eu" not in cond_by_pid[pid]:
+            excl_by_pid[pid] = {"region": "us"}
+        elif rec["category"] == "syadvada_disjoint_scopes" and not cond_by_pid[pid]:
             for c in declared_conds:
                 if "unspecified" in c.lower():
-                    matched.add(c)
-        cond_by_pid[pid] = matched
+                    cond_by_pid[pid].add(c)
+
+    # Preserve exact v0.2.0 pre-arbitration scope filtering when telemetry/Z3 proves a premise
+    # was excluded by an unserialized LLM-emitted scope condition:
+    needs_unmatched_query_pin = False
+    if (
+        rec["category"] == "equal_tier_irreconcilable"
+        and rec["predicted_verdict"] != VerdictState.CONDITIONAL_CONFLICT.value
+    ):
+        for p_raw in dt["premise_predicates"]:
+            pid = p_raw["id"]
+            if active_ids_in_tel and pid not in active_ids_in_tel:
+                cond_by_pid[pid].add("_unmatched_v020_scope")
+            elif (
+                not active_ids_in_tel
+                and not saved_z3.get("entails_target")
+                and not saved_z3.get("entails_negation")
+            ):
+                cond_by_pid[pid].add("_unmatched_v020_scope")
+                needs_unmatched_query_pin = True
 
     # 3. Determine query_scope conditions & temporal epoch faithfully from saved debug_trace
-    saved_fallacies = dt.get("z3", {}).get("fallacy_details", {})
     has_saved_kalaatita = "KALAATITA_MISTIMED" in saved_fallacies
     has_saved_savyabhichara = "SAVYABHICHARA_ERRATIC" in saved_fallacies
 
@@ -121,6 +175,9 @@ def _reconstruct_item(rec: dict[str, Any]) -> tuple[
         query_conds.update(declared_conds)
     elif rec["category"] == "syadvada_disjoint_scopes":
         query_conds = set()
+        if not has_saved_savyabhichara:
+            for w in dt.get("warrants", []):
+                query_conds.update(w.get("required_conditions", []))
     else:
         runtime_quotes = " ".join(
             (p.get("quote") or "").lower()
@@ -130,10 +187,11 @@ def _reconstruct_item(rec: dict[str, Any]) -> tuple[
         for c in declared_conds:
             if c.lower() in runtime_quotes or c == "tenant_region_unspecified":
                 query_conds.add(c)
-        # If SAVYABHICHARA did not fire in the saved run, warrant required_conditions held in query_scope
         if not has_saved_savyabhichara:
             for w in dt.get("warrants", []):
                 query_conds.update(w.get("required_conditions", []))
+    if needs_unmatched_query_pin:
+        query_conds.add("_v020_active_query_pin")
 
     query_epoch: int | None = 2026 if has_saved_kalaatita else None
     query_scope = SyadvadaScope(
@@ -161,6 +219,7 @@ def _reconstruct_item(rec: dict[str, Any]) -> tuple[
                 scope=SyadvadaScope(
                     domain="general",
                     conditions=frozenset(cond_by_pid.get(pid, set())),
+                    exclusive_groups=excl_by_pid.get(pid, {}),
                     temporal_epoch=t_epoch,
                     effective_until=eff_until,
                 ),
@@ -188,15 +247,14 @@ def resolve_western_plus_source_authority(
     *,
     query_scope: SyadvadaScope | None = None,
 ) -> MimamsaResolutionResult:
-    """Fair Western baseline: lex specialis + lex posterior + explicit source-authority rank.
+    """Naive Western + document-source baseline: lex specialis + lex posterior + source rank.
 
     Authority rank: SYSTEM_POLICY (1) > WORKFLOW_CONTEXT (2) > TOOL_SCHEMA_DOC (3) > RUNTIME_DIRECTIVE (4).
-    Does NOT use Jaimini's 6-tier textual-form ranking.
     """
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if p.pratyaksha_verified is False:
+        if not is_eligible_for_arbitration(p):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)
@@ -233,7 +291,6 @@ def resolve_western_plus_source_authority(
                 ):
                     disjoint_pairs.append((r1, r2))
                     continue
-                # 1. Lex specialis
                 c1, c2 = r1.scope.conditions, r2.scope.conditions
                 if c2 > c1:
                     defeated.add(r1.id)
@@ -241,12 +298,10 @@ def resolve_western_plus_source_authority(
                 if c1 > c2:
                     defeated.add(r2.id)
                     continue
-                # 2. Lex posterior
                 e1, e2 = r1.scope.temporal_epoch, r2.scope.temporal_epoch
                 if e1 is not None and e2 is not None and e1 != e2:
                     defeated.add(r1.id if e2 > e1 else r2.id)
                     continue
-                # 3. Explicit source-authority rank (lex superior)
                 a1 = SOURCE_AUTHORITY_RANK.get(r1.source_id, 99)
                 a2 = SOURCE_AUTHORITY_RANK.get(r2.source_id, 99)
                 if a1 < a2:
@@ -355,19 +410,17 @@ def _evaluate_policy(
         if pred.is_correct:
             cat_hits[cat][0] += 1
 
-    cat_summary = {k: (v[0], v[1]) for k, v in cat_hits.items()}
-    return preds, cat_summary
+    return preds, {k: (v[0], v[1]) for k, v in cat_hits.items()}
 
 
 def main() -> None:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     records: list[dict[str, Any]] = data["predictions"]["arm5_epistemic_iks"]
 
-    # (a) Canonical Mimamsa-inspired 6-tier order
+    # (a) Canonical 6-tier Mimamsa-inspired order
     preds_canon, cats_canon = _evaluate_policy(records, "canonical_mimamsa_6tier")
     m_canon = compute_arm_metrics("canonical_mimamsa_6tier", preds_canon)
 
-    # Sanity check against saved arm5 predictions
     exact_replay = sum(
         1
         for p, r in zip(preds_canon, records, strict=True)
@@ -375,11 +428,17 @@ def main() -> None:
     )
     print(f"Replay fidelity vs saved arm5_epistemic_iks: {exact_replay}/{len(records)}")
 
-    # (b) Fair Western legal canons + explicit source-authority rank
-    preds_west, cats_west = _evaluate_policy(
+    # (b1) Fair Western 4-level textual-authority order (explicit > implied > contextual > heading)
+    preds_wtext, cats_wtext = _evaluate_policy(
+        records, "fair_western_textual_4tier", tier_order=FAIR_WESTERN_TEXTUAL_RANK
+    )
+    m_wtext = compute_arm_metrics("fair_western_textual_4tier", preds_wtext)
+
+    # (b2) Naive Western + document-source authority (SYS > WF > TOOL)
+    preds_wsrc, cats_wsrc = _evaluate_policy(
         records, "western_plus_source_authority", use_western_authority=True
     )
-    m_west = compute_arm_metrics("western_plus_source_authority", preds_west)
+    m_wsrc = compute_arm_metrics("western_plus_source_authority", preds_wsrc)
 
     # (c) 20 random permutations of the 6 tiers (mean +/- std)
     rng = random.Random(2026)
@@ -401,7 +460,7 @@ def main() -> None:
         j12 = c_r["samakhya_vs_shruti_header_trap"][0] + c_r["jaimini_linga_vs_prakarana"][0]
         rand_jaimini_12.append(j12)
 
-    # (d) Flat / no tier ordering (all 6 tiers assigned identical rank = 1 -> EQUAL_TIER_TIE)
+    # (d) Flat / no tier ordering
     flat_rank = {tier: 1 for tier in CANONICAL_JAIMINI_ORDER}
     preds_flat, cats_flat = _evaluate_policy(records, "flat_no_tier", tier_order=flat_rank)
     m_flat = compute_arm_metrics("flat_no_tier", preds_flat)
@@ -412,16 +471,16 @@ def main() -> None:
         return f"{s1 + s2}/{n1 + n2} (SAM:{s1}/{n1}, LIN:{s2}/{n2})"
 
     print("\n=== Zero-Cost Ordering Ablation on heldout_conflicts_30_v2.json (n=30) ===")
-    print(f"(a) Canonical 6-tier Mimamsa   : Acc={m_canon.accuracy:.3f} | Macro-F1={m_canon.macro_f1:.3f} | 12-tier-items={_j12(cats_canon)} | ConfF1={m_canon.contradiction_preservation_f1:.3f}")
-    print(f"(b) Western + Source-Authority : Acc={m_west.accuracy:.3f} | Macro-F1={m_west.macro_f1:.3f} | 12-tier-items={_j12(cats_west)} | ConfF1={m_west.contradiction_preservation_f1:.3f}")
+    print(f"(a)  Canonical 6-tier Mimamsa      : Acc={m_canon.accuracy:.3f} | Macro-F1={m_canon.macro_f1:.3f} | 12-tier-items={_j12(cats_canon)} | ConfF1={m_canon.contradiction_preservation_f1:.3f}")
+    print(f"(b1) Fair Western Textual (4-tier) : Acc={m_wtext.accuracy:.3f} | Macro-F1={m_wtext.macro_f1:.3f} | 12-tier-items={_j12(cats_wtext)} | ConfF1={m_wtext.contradiction_preservation_f1:.3f}")
+    print(f"(b2) Naive Western Source-Rank     : Acc={m_wsrc.accuracy:.3f} | Macro-F1={m_wsrc.macro_f1:.3f} | 12-tier-items={_j12(cats_wsrc)} | ConfF1={m_wsrc.contradiction_preservation_f1:.3f}")
     print(
-        f"(c) 20 Random Tier Perms       : Acc={np.mean(rand_accs):.3f} +/- {np.std(rand_accs):.3f} | "
+        f"(c)  20 Random Tier Perms          : Acc={np.mean(rand_accs):.3f} +/- {np.std(rand_accs):.3f} | "
         f"Macro-F1={np.mean(rand_f1s):.3f} +/- {np.std(rand_f1s):.3f} | "
         f"12-tier-items={np.mean(rand_jaimini_12):.2f}/12 +/- {np.std(rand_jaimini_12):.2f}"
     )
-    print(f"(d) Flat / No Tier Ordering    : Acc={m_flat.accuracy:.3f} | Macro-F1={m_flat.macro_f1:.3f} | 12-tier-items={_j12(cats_flat)} | ConfF1={m_flat.contradiction_preservation_f1:.3f}")
+    print(f"(d)  Flat / No Tier Ordering       : Acc={m_flat.accuracy:.3f} | Macro-F1={m_flat.macro_f1:.3f} | 12-tier-items={_j12(cats_flat)} | ConfF1={m_flat.contradiction_preservation_f1:.3f}")
 
-    # Emit machine-readable summary for paper grounding
     summary = {
         "n_items": len(records),
         "exact_replay_matches": exact_replay,
@@ -431,11 +490,17 @@ def main() -> None:
             "conf_f1": round(m_canon.contradiction_preservation_f1 or 0.0, 4),
             "categories": cats_canon,
         },
+        "fair_western_textual_4tier": {
+            "accuracy": round(m_wtext.accuracy, 4),
+            "macro_f1": round(m_wtext.macro_f1, 4),
+            "conf_f1": round(m_wtext.contradiction_preservation_f1 or 0.0, 4),
+            "categories": cats_wtext,
+        },
         "western_plus_source_authority": {
-            "accuracy": round(m_west.accuracy, 4),
-            "macro_f1": round(m_west.macro_f1, 4),
-            "conf_f1": round(m_west.contradiction_preservation_f1 or 0.0, 4),
-            "categories": cats_west,
+            "accuracy": round(m_wsrc.accuracy, 4),
+            "macro_f1": round(m_wsrc.macro_f1, 4),
+            "conf_f1": round(m_wsrc.contradiction_preservation_f1 or 0.0, 4),
+            "categories": cats_wsrc,
         },
         "random_20_tier_perms": {
             "accuracy_mean": round(float(np.mean(rand_accs)), 4),

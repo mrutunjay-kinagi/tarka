@@ -1,10 +1,11 @@
 """Tarka: Zero-training neuro-symbolic verification and normative conflict resolution.
 
-Grounded in four classical Indian formalisms:
-  - Navya-Nyaya (Pratyaksha/Shabda grounding, Vyapti, Tarka, 5 Hetvabhasa in Z3)
-  - Purva Mimamsa (Gunapradhana specificity + Jaimini 6-tier precedence)
-  - Jaina Syadvada / Catuskoti (4-state contextual & paraconsistent abstention)
-  - Panini's Ashtadhyayi (two-pass Sapadasaptadhyayi -> Tripadi asiddha state machine)
+Inspired by four classical Indian formalisms:
+  - Navya-Nyaya (fail-closed source-span grounding, Z3 propositional entailment,
+    Tarka counterfactuals, and 5 Hetvabhasa-inspired operational diagnostics)
+  - Purva Mimamsa (Gunapradhana specificity + Jaimini 6-tier textual precedence)
+  - Jaina Syadvada (contextual scope qualification) + four-state (T, F) evidence dispositions
+  - Paninian grammar (two-phase rewrite conformance with one-way asiddha masking)
 """
 
 from tarka.extractors.llm_client import (
@@ -15,6 +16,7 @@ from tarka.extractors.llm_client import (
 )
 from tarka.schemas.epistemic import (
     DeonticModality,
+    DiagnosticMetadata,
     HetvabhasaFlag,
     JaiminiTier,
     PaniniPhase,
@@ -38,11 +40,12 @@ from tarka.sdk import (
     VerifiedQuote,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "ArbitrationReceipt",
     "DeonticModality",
+    "DiagnosticMetadata",
     "GeminiLLMClient",
     "HetvabhasaFlag",
     "InstructionBlock",

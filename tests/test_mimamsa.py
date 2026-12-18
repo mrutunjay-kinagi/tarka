@@ -6,6 +6,7 @@ import pytest
 
 from tarka.schemas.epistemic import (
     DeonticModality,
+    HetvabhasaFlag,
     JaiminiTier,
     PramanaType,
     Premise,
@@ -32,6 +33,7 @@ def _rule(
     tier: JaiminiTier = JaiminiTier.SHRUTI_EXPLICIT,
     domain: str = "agent_policy",
     conditions: frozenset[str] = frozenset(),
+    exclusive_groups: dict[str, str] | None = None,
     temporal_epoch: int | None = None,
     modality: DeonticModality = DeonticModality.OBLIGATORY,
     source_id: str = "sys",
@@ -46,6 +48,7 @@ def _rule(
         scope=SyadvadaScope(
             domain=domain,
             conditions=conditions,
+            exclusive_groups=exclusive_groups or {},
             temporal_epoch=temporal_epoch,
         ),
         verbatim_quote=f"rule {rid}",
@@ -164,6 +167,7 @@ def test_syadvada_disjoint_valid_scopes_yields_conditional_conflict() -> None:
         True,
         domain="medicine",
         conditions=frozenset({"adult_cohort"}),
+        exclusive_groups={"cohort": "adult"},
         source_id="study_a",
     )
     pediatric_rule = _rule(
@@ -172,6 +176,7 @@ def test_syadvada_disjoint_valid_scopes_yields_conditional_conflict() -> None:
         False,
         domain="medicine",
         conditions=frozenset({"pediatric_cohort"}),
+        exclusive_groups={"cohort": "pediatric"},
         source_id="study_b",
     )
 
@@ -277,12 +282,72 @@ def test_overlapping_incomparable_scopes_treated_as_equal_tier_tie_not_disjoint(
     assert res.conflicts[0].reason == "specificity_and_tier_tie"
     assert [t.mechanism for t in res.telemetry] == [ResolutionMechanism.EQUAL_TIER_TIE]
 
-    # Contrasting mutually exclusive pair (region_eu vs region_us) IS true disjoint scope
-    r_eu = _rule("r_eu", "allow_export", False, conditions=frozenset({"region_eu"}))
-    r_us = _rule("r_us", "allow_export", True, conditions=frozenset({"region_us"}))
+    # Explicit exclusive_groups ({"region": "eu"} vs {"region": "us"}) IS provably disjoint
+    r_eu = _rule(
+        "r_eu",
+        "allow_export",
+        False,
+        conditions=frozenset({"region_eu"}),
+        exclusive_groups={"region": "eu"},
+    )
+    r_us = _rule(
+        "r_us",
+        "allow_export",
+        True,
+        conditions=frozenset({"region_us"}),
+        exclusive_groups={"region": "us"},
+    )
     res_disj = resolve_mimamsa_conflicts([r_eu, r_us], query_scope=None)
     assert res_disj.has_conditional_conflict is True
     assert res_disj.conflicts[0].reason == "disjoint_valid_scopes"
     assert [t.mechanism for t in res_disj.telemetry] == [
         ResolutionMechanism.SYADVADA_DISJOINT_SCOPE
     ]
+
+    # Explicit negation pair (x vs not_x) IS provably disjoint
+    r_pos = _rule("r_pos", "allow_debug", True, conditions=frozenset({"sandbox"}))
+    r_neg = _rule("r_neg", "allow_debug", False, conditions=frozenset({"not_sandbox"}))
+    res_neg = resolve_mimamsa_conflicts([r_pos, r_neg], query_scope=None)
+    assert res_neg.has_conditional_conflict is True
+    assert res_neg.conflicts[0].reason == "disjoint_valid_scopes"
+
+    # Different domains WITHOUT explicit exclusive_groups are NOT assumed mathematically disjoint
+    r_dom_a = _rule("r_a", "encrypt_at_rest", True, domain="finance")
+    r_dom_b = _rule("r_b", "encrypt_at_rest", False, domain="healthcare")
+    res_dom = resolve_mimamsa_conflicts([r_dom_a, r_dom_b], query_scope=None)
+    assert res_dom.has_conditional_conflict is True
+    assert res_dom.conflicts[0].reason == "specificity_and_tier_tie"
+    assert [t.mechanism for t in res_dom.telemetry] == [ResolutionMechanism.EQUAL_TIER_TIE]
+
+
+def test_fail_closed_arbitration_blocks_unchecked_shruti_over_verified_samakhya() -> None:
+    """An unchecked SHRUTI_EXPLICIT premise (pratyaksha_verified=None) must NEVER override
+    a verified SAMAKHYA_TITLE_LABEL premise."""
+    verified_samakhya = _rule(
+        "r_verified_hdr",
+        "allow_export",
+        True,
+        tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
+        source_id="tool_header",
+        pratyaksha_verified=True,
+    )
+    unchecked_shruti = _rule(
+        "r_unchecked_body",
+        "allow_export",
+        False,
+        tier=JaiminiTier.SHRUTI_EXPLICIT,
+        source_id="system_policy",
+        pratyaksha_verified=None,
+    )
+
+    res_mimamsa = resolve_mimamsa_conflicts([verified_samakhya, unchecked_shruti])
+    assert "r_verified_hdr" not in res_mimamsa.overridden_premise_ids
+    assert res_mimamsa.overrides == []
+    # Unchecked SHRUTI is passed through unverified so nyaya_z3 flags SADHYASAMA_UNPROVED
+    z3_res = verify_nyaya_z3(res_mimamsa.resolved_premises, [], ("allow_export", True))
+    assert HetvabhasaFlag.SADHYASAMA_UNPROVED in z3_res.hetvabhasa_flags
+
+    # Same fail-closed guarantee in resolve_western_canons
+    res_west = resolve_western_canons([verified_samakhya, unchecked_shruti])
+    assert "r_verified_hdr" not in res_west.overridden_premise_ids
+    assert res_west.overrides == []

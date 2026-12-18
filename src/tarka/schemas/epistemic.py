@@ -1,9 +1,10 @@
 """Strict Pydantic v2 schemas for Tarka.
 
-All classical Indian formalism constructs (Pramana, Jaimini 6-tier precedence,
-Syadvada scope, Vyapti universal warrants, Hetvabhasa fallacies, and
-Nirnaya/Catuskoti verdicts) map directly to typed fields consumed by
-deterministic Python and Z3 SMT solvers.
+Classical Indian formalism inspirations (Pramana provenance, Jaimini 6-tier
+textual precedence, Jaina Syadvada contextual scope qualification, Vyapti-inspired
+conditional warrants, operational Hetvabhasa diagnostics, and a four-state (T, F)
+evidence-disposition model) map directly to typed fields consumed by deterministic
+Python and Z3 SMT solvers.
 """
 
 from __future__ import annotations
@@ -48,15 +49,22 @@ class DeonticModality(StrEnum):
 
 
 class SyadvadaScope(BaseModel):
-    """Contextual validity boundary (Syadvada-inspired scoping)."""
+    """Contextual validity boundary (Jaina Syadvada-inspired scope qualification).
+
+    `exclusive_groups` encodes explicit mutually exclusive partition assignments
+    (e.g. `{"region": "eu"}` vs `{"region": "us"}`). Only explicit exclusivity-group
+    conflicts or explicit negation pairs (`x` vs `not_x`) establish scope disjointness.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     domain: str = Field(default="general", min_length=1)
     conditions: frozenset[str] = Field(default_factory=frozenset)
+    exclusive_groups: dict[str, str] = Field(default_factory=dict)
     temporal_epoch: int | None = None
     effective_until: int | None = None
     revoked: bool = False
+    supersedes_premise_ids: list[str] = Field(default_factory=list)
     authority_rank: int = 1
 
 
@@ -75,6 +83,7 @@ class Premise(BaseModel):
     source_id: str = Field(..., min_length=1)
     modality: DeonticModality = DeonticModality.FACTUAL_CLAIM
     pratyaksha_verified: bool | None = None
+    supersedes_premise_ids: list[str] = Field(default_factory=list)
 
 
 class UniversalWarrant(BaseModel):
@@ -91,7 +100,7 @@ class UniversalWarrant(BaseModel):
 
 
 class HetvabhasaFlag(StrEnum):
-    """Five classical Navya-Nyaya formal fallacies verified deterministically."""
+    """Five operational diagnostic flags inspired by Navya-Nyaya Hetvabhasa classifications."""
 
     SAVYABHICHARA_ERRATIC = "SAVYABHICHARA_ERRATIC"
     VIRUDDHA_CONTRADICTORY = "VIRUDDHA_CONTRADICTORY"
@@ -100,8 +109,19 @@ class HetvabhasaFlag(StrEnum):
     KALAATITA_MISTIMED = "KALAATITA_MISTIMED"
 
 
+class DiagnosticMetadata(BaseModel):
+    """Structured provenance mapping an operational diagnostic to its classical inspiration."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    flag: HetvabhasaFlag
+    classical_inspiration: str
+    operational_definition: str
+    approximation_level: Literal["direct_operational", "structural_approximation"]
+
+
 class VerdictState(StrEnum):
-    """Calibrated 4-state Nirnaya / Catuskoti verdict."""
+    """Four-state (T, F) evidence-disposition model with confidence-thresholded abstention."""
 
     SUPPORTED = "SUPPORTED"
     REFUTED = "REFUTED"
@@ -237,9 +257,11 @@ class WesternRuleItem(BaseModel):
     polarity: bool
     pramana: PramanaType = PramanaType.PRATYAKSHA_DIRECT
     conditions: list[str] = Field(default_factory=list)
+    exclusive_groups: dict[str, str] = Field(default_factory=dict)
     temporal_epoch: int | None = None
     effective_until: int | None = None
     revoked: bool = False
+    supersedes_premise_ids: list[str] = Field(default_factory=list)
     source_id: str
     verbatim_quote: str | None = None
 

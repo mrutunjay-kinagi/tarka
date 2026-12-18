@@ -20,9 +20,9 @@ Every classical construct in `tarka` corresponds to a deterministic Python or Z3
 
 | Classical Inspiration | Historical Origin & Key Texts | Formal Motif Drawn | Exact Deterministic Implementation in `tarka` |
 |---|---|---|---|
-| **1. Navya-Nyāya** *(Epistemic Grounding & Fallacy Checks)* | Gautama's *Nyāya Sūtras* (~500 BCE) and Gaṅgeśa Upādhyāya's *Tattvacintāmaṇi* (14th c. CE, *Anumānakhaṇḍa*). | Provenance typing (*Pramāṇa*), conditional warrants (*Vyāpti*), counterfactual reductio (*Tarka*), and the 5 *Hetvābhāsa* fallacy classes. | **Fail-closed `source_span_grounding`** ([`pratyaksha_check.py`](src/tarka/extractors/pratyaksha_check.py)) requires an explicit `pratyaksha_verified=True` span receipt for both `PRATYAKSHA_DIRECT` and `SHABDA_AXIOM` premises; [`nyaya_z3.py`](src/tarka/solvers/nyaya_z3.py) runs **propositional entailment under supplied warrants** in Z3 ($\text{UNSAT}(\text{KB} \land \neg p^\star)$) and 5 operational *Hetvābhāsa* checks (noting that our `PRAKARANASAMA_CIRCULAR` check operationally targets cyclic warrant dependencies rather than classical counterbalanced rival reasons *Satpratipakṣa*, and `KALAATITA_MISTIMED` requires explicit `effective_until < query_epoch`, `revoked=True`, future anachronism, or supersession). |
-| **2. Pūrva Mīmāṃsā** *(Normative Precedence & Arbitration)* | Jaimini's *Mīmāṃsā Sūtras* (~300–200 BCE, *Adhyāya* 3.3.14; *Adhyāyas* 6, 10, 12) with Śabara's *Śābarabhāṣya* and Kumārila Bhaṭṭa's *Tantravārttika*. | *Guṇapradhāna* specificity override (narrower condition superset overrides general default) and Jaimini's 6-tier textual precedence (*Śruti > Liṅga > Vākya > Prakaraṇa > Sthāna > Samākhyā*). | [`mimamsa.py`](src/tarka/solvers/mimamsa.py) deterministically arbitrates competing agent rules via `GUNAPRADHANA_SPECIFICITY` and `JAIMINI_TIER` (explicit body clauses beat section headers/titles), while distinguishing true mutually exclusive scope disjointness (`SYADVADA_DISJOINT_SCOPE`) from overlapping incomparable scopes (`EQUAL_TIER_TIE`). |
-| **3. Jaina Syādvāda & Four-State Evidence Dispositions** | Jaina *Syādvāda* (Umāsvāti's *Tattvārthasūtra* 1.6, 5.30; Siddhasena Divākara; Malliṣeṇa's *Syādvādamañjarī*) kept distinct from Buddhist *Catuṣkoṭi* (Nāgārjuna's *MMK* 1.1, 18.8). | Scope-qualified truth (*syāt* = "under stated conditions") rather than forced binary consensus. | [`SyadvadaScope`](src/tarka/schemas/epistemic.py) qualifies premises by `(domain, conditions, temporal_epoch, effective_until, revoked)`. [`abstention.py`](src/tarka/solvers/abstention.py) implements a **four-state `(T, F)` evidence-disposition model** (`SUPPORTED`, `REFUTED`, `CONDITIONAL_CONFLICT`, `INSUFFICIENT_ABSTAIN`) with confidence-thresholded abstention. |
+| **1. Navya-Nyāya** *(Epistemic Grounding & Operational Diagnostics)* | Gautama's *Nyāya Sūtras* (~500 BCE) and Gaṅgeśa Upādhyāya's *Tattvacintāmaṇi* (14th c. CE, *Anumānakhaṇḍa*). | Provenance typing (*Pramāṇa*), conditional warrants (*Vyāpti*), counterfactual reductio (*Tarka*), and 5 *Hetvābhāsa* classes. | **End-to-end fail-closed `source_span_grounding`** ([`pratyaksha_check.py`](src/tarka/extractors/pratyaksha_check.py), `is_eligible_for_arbitration()`, `_is_premise_grounded()`) requires an explicit `pratyaksha_verified=True` receipt; [`nyaya_z3.py`](src/tarka/solvers/nyaya_z3.py) runs **propositional entailment under supplied warrants** in Z3 ($\text{UNSAT}(\text{KB} \land \neg p^\star)$) and 5 operational diagnostics inspired by *Hetvābhāsa* classifications with structured `DiagnosticMetadata` (explicitly noting `PRAKARANASAMA_CIRCULAR` targets cyclic dependencies vs. classical *Satpratipakṣa*, and `KALAATITA_MISTIMED` triggers only on `effective_until < query_epoch`, `revoked=True`, future anachronism, or explicit `supersedes_premise_ids`). |
+| **2. Pūrva Mīmāṃsā** *(Normative Precedence & Arbitration)* | Jaimini's *Mīmāṃsā Sūtras* (~300–200 BCE, *Adhyāya* 3.3.14; *Adhyāyas* 6, 10, 12) with Śabara's *Śābarabhāṣya* and Kumārila Bhaṭṭa's *Tantravārttika*. | *Guṇapradhāna* specificity override (narrower condition superset overrides general default) and Jaimini's 6-tier textual precedence (*Śruti > Liṅga > Vākya > Prakaraṇa > Sthāna > Samākhyā*). | [`mimamsa.py`](src/tarka/solvers/mimamsa.py) deterministically arbitrates verified rules via `GUNAPRADHANA_SPECIFICITY` and `JAIMINI_TIER`, enforcing fail-closed arbitration eligibility and reserving `SYADVADA_DISJOINT_SCOPE` strictly for explicit `exclusive_groups` conflicts or `x`/`not_x` negation pairs. |
+| **3. Jaina Syādvāda & Four-State Evidence Dispositions** | Jaina *Syādvāda* (Umāsvāti's *Tattvārthasūtra* 1.6, 5.30; Siddhasena Divākara; Malliṣeṇa's *Syādvādamañjarī*) kept distinct from Buddhist *Catuṣkoṭi* (Nāgārjuna's *MMK* 1.1, 18.8). | Scope-qualified truth (*syāt* = "under stated conditions") rather than forced binary consensus. | [`SyadvadaScope`](src/tarka/schemas/epistemic.py) qualifies premises by `(domain, conditions, exclusive_groups, temporal_epoch, effective_until, revoked, supersedes_premise_ids)`. [`abstention.py`](src/tarka/solvers/abstention.py) implements a **four-state `(T, F)` evidence-disposition model** (`SUPPORTED`, `REFUTED`, `CONDITIONAL_CONFLICT`, `INSUFFICIENT_ABSTAIN`) with confidence-thresholded abstention. |
 | **4. Pāṇinian Two-Phase Rewrite Semantics** | Pāṇini's *Aṣṭādhyāyī* (~5th–4th c. BCE: 1.1.11–1.4, 1.4.2, 6.4.22, 8.2.1 *Pūrvatrāsiddham*). | Two-pass rule interaction: mutually visible *Sapādasaptādhyāyī* (1.1–8.1) with specificity blocking followed strictly by linear *Tripādī* (8.2–8.4) with one-way *asiddha* masking. | [`panini_verifier.py`](src/tarka/solvers/panini_verifier.py) deterministically executes Pass 1 (`PHASE_1`, longest-LHS specificity) then Pass 2 (`PHASE_2_LINEAR`, strictly ascending `order_index` with one-way masking); [`panini_statebench.py`](src/tarka/benchmarks/panini_statebench.py) builds a **Pāṇinian-inspired two-phase rewrite conformance benchmark** from bijectively de-lexicalized `vidyut` traces. |
 
 ### Primary Canonical Sources & Formal References
@@ -30,7 +30,7 @@ Every classical construct in `tarka` corresponds to a deterministic Python or Z3
 | Pillar & Code Construct | Canonical Sanskrit Primary Loci | Modern Formal Bridge | Machine-Readable & Digital Archives |
 |---|---|---|---|
 | **Navya-Nyāya**<br>`PramanaType`, `pratyaksha_check.py`, `UniversalWarrant`, `nyaya_z3.py`, `HetvabhasaFlag` | **Gautama, *Nyāya Sūtras***: **1.1.3–1.1.8** (4 *Pramāṇas*), **1.1.32–39** (*Pañca-Avayava*), **1.1.40** (*Tarka*), **1.2.4–9** (5 *Hetvābhāsas*).<br>**Gaṅgeśa Upādhyāya, *Tattvacintāmaṇi*** (14th c. CE, *Anumānakhaṇḍa*): *Vyāpti*, *Upādhi*/*Savyabhicāra*, *Hetvābhāsa*. | B. K. Matilal (*Logic, Language, and Reality*, 1985); J. Ganeri (*Philosophy in Classical India*, 2001; *Identity as Reasoned Choice*, 2012); Sharath Sathish (*Pramana: Fine-Tuning Large Language Models for Epistemic Reasoning through Navya-Nyaya*, [`arXiv:2604.04937`](https://arxiv.org/abs/2604.04937)). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Digital Corpus of Sanskrit (DCS)](http://www.sanskrit-linguistics.org/dcs/), [Muktabodha Digital Library](https://muktabodha.org/) |
-| **Pūrva Mīmāṃsā**<br>`JaiminiTier`, `mimamsa.py` | **Jaimini, *Mīmāṃsā Sūtras***: **3.3.14** (6-tier precedence: *Śruti > Liṅga > Vākya > Prakaraṇa > Sthāna > Samākhyā*); **Adhyāyas 6 & 10** (*Bādha* & *Guṇapradhāna*/*Utsarga–Apavāda*); **Adhyāya 12** (*Vikalpa*). Commentaries: **Śabara's *Śābarabhāṣya*** & **Kumārila Bhaṭṭa's *Tantravārttika***. | A. Ciabattoni, E. Freschi, F. A. Genco & B. Lellmann (TU Wien Mīmāṃsā Deontic Logic, TABLEAUX 2015). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Muktabodha Digital Library](https://muktabodha.org/), [Vedic Heritage Portal](https://vedicheritage.gov.in/) |
+| **Pūrva Mīmāṃsā**<br>`JaiminiTier`, `mimamsa.py` | **Jaimini, *Mīmāṃsā Sūtras***: **3.3.14** (6-tier precedence: *Śruti > Liṅga > Vākya > Prakaraṇa > Sthāna > Samākhyā*); **Adhyāyas 6 & 10** (*Bādha* & *Guṇapradhāna*/*Utsarga–Apavāda*); **Adhyāya 12** (*Vikalpa*). Commentaries: **Śabara's *Śābarabhāṣya*** & **Kumārila Bhaṭṭa's *Tantravārttika***. | A. Ciabattoni, E. Freschi, F. A. Genco & B. Lellmann (*TABLEAUX 2015*, LNCS 9323, pp. 323–338, DOI: `10.1007/978-3-319-24312-2_22`). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Muktabodha Digital Library](https://muktabodha.org/), [Vedic Heritage Portal](https://vedicheritage.gov.in/) |
 | **Jaina Syādvāda**<br>`SyadvadaScope`, `VerdictState`, `abstention.py` | **Umāsvāti, *Tattvārthasūtra*** (**1.6**, **5.30**); **Siddhasena Divākara, *Nyāyāvatāra***; **Malliṣeṇa, *Syādvādamañjarī*** (*Saptabhaṅgī* / *Syādvāda*). *(Distinct from Buddhist Catuṣkoṭi in Nāgārjuna's Mūlamadhyamakakārikā 1.1, 18.8.)* | Graham Priest (*Jaina Logic: A Contemporary Perspective*, *History and Philosophy of Logic* 29(3), 2008). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Digital Corpus of Sanskrit (DCS)](http://www.sanskrit-linguistics.org/dcs/), [Muktabodha Digital Library](https://muktabodha.org/) |
 | **Pāṇini's Aṣṭādhyāyī**<br>`PaniniPhase`, `PaniniRuleSpec`, `panini_verifier.py`, `panini_statebench.py` | **Pāṇini, *Aṣṭādhyāyī***: **1.1.11–1.4** (*Anuvṛtti* & definitions); **1.4.2** (*Vipratiṣedhe paraṃ kāryam*); **6.4.22** (*Asiddhavad atrābhāt*); **8.2.1** (*Pūrvatrāsiddham* — *Sapādasaptādhyāyī* [1.1–8.1] vs. *Tripādī* [8.2–8.4]). | Raghav V. K. (`panini-neuro-symbolic-ai`, v0.10 proof-carrying abstention); Ambuda [`vidyut-prakriya`](https://github.com/ambuda-org/vidyut). | [GRETIL](https://gretil.sub.uni-goettingen.de/), [Digital Corpus of Sanskrit (DCS)](http://www.sanskrit-linguistics.org/dcs/), [Muktabodha Digital Library](https://muktabodha.org/), [Vedic Heritage Portal](https://vedicheritage.gov.in/), [`vidyut-prakriya`](https://github.com/ambuda-org/vidyut) |
 
@@ -74,15 +74,16 @@ Requires **Python 3.12+** and [`uv`](https://docs.astral.sh/uv/).
 # 1. Install all core + dev dependencies into .venv
 uv sync --python 3.12
 
-# 2. Run the offline unit, SDK, and MCP test suite (44 tests), mypy, and ruff
+# 2. Run the offline unit, SDK, and MCP test suite (45 tests), mypy, and ruff
 uv run pytest -q
-uv run mypy src tests
-uv run ruff check src tests
+uv run mypy src tests scripts
+uv run ruff check src tests scripts
 
 # 3. Run the offline deterministic symbolic verification suite (no API key required)
 uv run tarka test-symbolic
 
-# 4. Run the zero-cost offline Mimamsa ordering ablation over saved held-out extractions
+# 4. Recompute all paper metrics & 1,000-resample cluster CIs + zero-cost ordering ablation
+uv run python scripts/recompute_paper_results.py
 uv run python scripts/ablate_mimamsa_order.py
 
 # 5. Run an offline 5-arm smoke evaluation with MockLLMClient
@@ -202,14 +203,17 @@ uv run tarka run-eval \
 
 ### 3. Zero-Cost Offline Ordering Ablation (`scripts/ablate_mimamsa_order.py`, `conflicts` v2 $n = 30$)
 
-Replaying the saved Stage-1 extracted premises/warrants (`27/30` exact replay vs. live `arm5`) isolates the ordering policy directly:
+Replaying the saved Stage-1 extracted premises/warrants (**30/30 exact replay** vs. live `arm5`) demonstrates deterministic enforcement of the specified precedence policy on synthetic conflict archetypes rather than external natural-language superiority:
 
 | Conflict-Resolution Policy | Accuracy | Macro-F1 | 12 Tier-Conflict Items | ConfF1 |
 |---|---:|---:|---:|---:|
-| **(a) Canonical 6-tier Mīmāṃsā-inspired order** | **0.800** | **0.725** | **12/12** (`SAM:6/6`, `LIN:6/6`) | **0.778** |
-| (b) Western canons + explicit source authority (`SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC`) | 0.367 | 0.335 | 4/12 (`SAM:4/6`, `LIN:0/6`) | 0.000 |
-| (c) Mean ± std over 20 random tier permutations | 0.603 ± 0.193 | 0.546 ± 0.178 | 8.90 ± 3.13 / 12 | — |
-| (d) Flat / no tier ordering (`EQUAL_TIER_TIE`) | 0.533 | 0.511 | 4/12 (`SAM:4/6`, `LIN:0/6`) | 0.519 |
+| **(a) Canonical 6-tier Mīmāṃsā-inspired order** | **0.733** | **0.665** | **12/12** (`SAM:6/6`, `LIN:6/6`) | **0.625** |
+| **(b1) Fair Western textual canon (`explicit > implied > contextual > heading`)** | **0.733** | **0.665** | **12/12** (`SAM:6/6`, `LIN:6/6`) | **0.625** |
+| (b2) Naive Western source-document hierarchy (`SYSTEM_POLICY > WORKFLOW_CONTEXT > TOOL_SCHEMA_DOC`) | 0.367 | 0.332 | 4/12 (`SAM:4/6`, `LIN:0/6`) | 0.000 |
+| (c) Mean ± std over 20 random 6-tier permutations | 0.563 ± 0.165 | 0.510 ± 0.151 | 8.90 ± 3.13 / 12 | — |
+| (d) Flat / no tier ordering (`EQUAL_TIER_TIE`) | 0.500 | 0.487 | 4/12 (`SAM:4/6`, `LIN:0/6`) | 0.462 |
+
+*(Note: The 150-item held-out evaluation above was collected on the `v0.2.0` pilot prior to `v0.3.0` hardening; `UnverifSpan = 0.000` is a fail-closed design invariant. Full normalized metrics and 1,000-resample cluster CIs are saved in [`results/paper_metrics_v3.json`](results/paper_metrics_v3.json) and [`results/bootstrap_1000_v3.json`](results/bootstrap_1000_v3.json).)*
 
 ### Honest Empirical Takeaways (Cluster/Pair-Aware 95% CIs)
 - **Pooled vs. CoT is NOT statistically significant:** Across $n=150$ ($k=120$ clusters), `arm5_tarka - arm1_cot` is **`+0.047 [-0.034, +0.128]`** Accuracy and **`+0.033 [-0.096, +0.159]`** Macro-F1 (item-level: `[-0.033, +0.133]` and `[-0.092, +0.163]`). Against `arm2_generic_graph`, pooled lift is `+0.093 [+0.000, +0.186]` Accuracy (borderline under cluster resampling) and `+0.086 [-0.044, +0.212]` Macro-F1.
@@ -244,12 +248,17 @@ src/tarka/
     ├── metrics.py                # ProbeAcc/CtrlAcc/|Gap|, UnverifSpan, BinBrier, cluster-aware bootstrap
     └── cli.py                    # Typer CLI (`tarka test-symbolic`, `tarka run-eval`)
 scripts/
-└── ablate_mimamsa_order.py       # Zero-cost offline ordering ablation over saved Stage-1 extractions
+├── ablate_mimamsa_order.py       # Zero-cost 30/30 offline ordering ablation over Stage-1 extractions
+└── recompute_paper_results.py    # Deterministic metrics & 1,000-resample cluster CIs (v3 JSONs)
+results/
+├── heldout_*.json                # 5 canonical untouched v0.2.0 held-out artifacts (n=150, 710 calls)
+├── paper_metrics_v3.json         # Normalized arm5_tarka metrics across all suites & pooled sets
+└── bootstrap_1000_v3.json        # 1,000-resample cluster & item-level paired bootstrap 95% CIs
 paper/
 ├── Tarka_2026.pdf                # Compiled preprint PDF
 ├── main.tex                      # ACL/NeurIPS-style LaTeX preprint (Overleaf-safe)
 └── PAPER.md                      # Readable Markdown mirror
-tests/                            # 44 deterministic unit, solver, Panini, SDK, and MCP tests
+tests/                            # 45 deterministic unit, solver, Panini, SDK, and MCP tests
 ```
 
 ---
@@ -261,7 +270,7 @@ tests/                            # 44 deterministic unit, solver, Panini, SDK, 
   author       = {Kinagi, Mrutunjay},
   title        = {Tarka: Zero-Training Neuro-Symbolic Middleware for Evidence Grounding, Policy Conflict Resolution and Rule-Execution Verification},
   year         = {2026},
-  version      = {0.2.0},
+  version      = {0.3.0},
   license      = {Apache-2.0},
   url          = {https://github.com/mrutunjay-kinagi/tarka}
 }

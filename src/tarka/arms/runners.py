@@ -182,9 +182,15 @@ def canonicalize_stage1_extraction(
     canon_query_scope = SyadvadaScope(
         domain=_norm_symbol(raw.query_scope.domain) or "general",
         conditions=frozenset(q_conds),
+        exclusive_groups={
+            _norm_symbol(k): _norm_symbol(v)
+            for k, v in raw.query_scope.exclusive_groups.items()
+            if _norm_symbol(k) and _norm_symbol(v)
+        },
         temporal_epoch=raw.query_scope.temporal_epoch,
         effective_until=raw.query_scope.effective_until,
         revoked=raw.query_scope.revoked,
+        supersedes_premise_ids=list(raw.query_scope.supersedes_premise_ids),
         authority_rank=raw.query_scope.authority_rank,
     )
 
@@ -208,9 +214,15 @@ def canonicalize_stage1_extraction(
                     "scope": SyadvadaScope(
                         domain=_norm_symbol(p.scope.domain) or "general",
                         conditions=frozenset(p_conds),
+                        exclusive_groups={
+                            _norm_symbol(k): _norm_symbol(v)
+                            for k, v in p.scope.exclusive_groups.items()
+                            if _norm_symbol(k) and _norm_symbol(v)
+                        },
                         temporal_epoch=p.scope.temporal_epoch,
                         effective_until=p.scope.effective_until,
                         revoked=p.scope.revoked,
+                        supersedes_premise_ids=list(p.scope.supersedes_premise_ids),
                         authority_rank=p.scope.authority_rank,
                     ),
                 }
@@ -300,12 +312,19 @@ def canonicalize_western_extraction(
                 scope=SyadvadaScope(
                     domain=_norm_symbol(domain) or "general",
                     conditions=frozenset(r_conds),
+                    exclusive_groups={
+                        _norm_symbol(k): _norm_symbol(v)
+                        for k, v in r.exclusive_groups.items()
+                        if _norm_symbol(k) and _norm_symbol(v)
+                    },
                     temporal_epoch=r.temporal_epoch,
                     effective_until=r.effective_until,
                     revoked=r.revoked,
+                    supersedes_premise_ids=list(r.supersedes_premise_ids),
                 ),
                 verbatim_quote=r.verbatim_quote,
                 source_id=r.source_id,
+                supersedes_premise_ids=list(r.supersedes_premise_ids),
             )
         )
 
@@ -790,7 +809,7 @@ def _run_epistemic_symbolic_arm(
         counterexample_observations=ext.counterexample_observations,
     )
 
-    # Stage 3: Calibrated 4-state Nirnaya / Catuskoti abstention gate
+    # Stage 3: Four-state (T, F) evidence-disposition & abstention gate
     decision = decide_verdict(
         nyaya_result=nyaya_res,
         mimamsa_result=mimamsa_res,
@@ -800,6 +819,9 @@ def _run_epistemic_symbolic_arm(
     )
     assertive = decision.verdict in {VerdictState.SUPPORTED, VerdictState.REFUTED}
     unsupported = assertive and (not pratyaksha_rep.all_verified)
+    persisted_extraction = ext.model_copy(
+        update={"premises": pratyaksha_rep.verified_premises}
+    ).model_dump(mode="json")
 
     return ArmPrediction(
         item_id=item.id,
@@ -828,6 +850,7 @@ def _run_epistemic_symbolic_arm(
         pratyaksha_failed_ids=pratyaksha_rep.failed_premise_ids,
         debug_trace={
             "target": [ext.target_predicate, ext.target_polarity],
+            "canonical_extraction": persisted_extraction,
             "source_block_audits": [a.model_dump() for a in res.parsed.source_block_audits],
             "symbol_table": {
                 "declared_predicates": sym_audit.declared_predicates,

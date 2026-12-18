@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 import z3
 
 from tarka.schemas.epistemic import (
+    DiagnosticMetadata,
     HetvabhasaFlag,
     PramanaType,
     Premise,
@@ -29,6 +30,54 @@ from tarka.schemas.epistemic import (
 )
 
 _Z3_LOCK = threading.Lock()
+
+DIAGNOSTIC_REGISTRY: dict[HetvabhasaFlag, DiagnosticMetadata] = {
+    HetvabhasaFlag.SADHYASAMA_UNPROVED: DiagnosticMetadata(
+        flag=HetvabhasaFlag.SADHYASAMA_UNPROVED,
+        classical_inspiration="Nyaya Sutras 1.2.8 (Sadhyasama / Asiddha: unestablished reason)",
+        operational_definition=(
+            "Premise lacks an explicit pratyaksha_verified=True source-span receipt or a "
+            "reachable warrant antecedent is unentailed by the grounded Z3 KB."
+        ),
+        approximation_level="direct_operational",
+    ),
+    HetvabhasaFlag.VIRUDDHA_CONTRADICTORY: DiagnosticMetadata(
+        flag=HetvabhasaFlag.VIRUDDHA_CONTRADICTORY,
+        classical_inspiration="Nyaya Sutras 1.2.6 (Viruddha: reason contradicting thesis)",
+        operational_definition="Grounded Z3 KB + active warrants entail Not(target) (UNSAT(KB ^ target)).",
+        approximation_level="direct_operational",
+    ),
+    HetvabhasaFlag.SAVYABHICHARA_ERRATIC: DiagnosticMetadata(
+        flag=HetvabhasaFlag.SAVYABHICHARA_ERRATIC,
+        classical_inspiration="Nyaya Sutras 1.2.5 (Savyabhicara: erratic/non-invariable reason + Upadhi)",
+        operational_definition=(
+            "Supplied warrant is falsified by a counterexample observation, gated by an unmet "
+            "required condition, or exhibits affirming-the-consequent where (KB ^ evidence ^ Not(target)) is Z3-SAT."
+        ),
+        approximation_level="direct_operational",
+    ),
+    HetvabhasaFlag.PRAKARANASAMA_CIRCULAR: DiagnosticMetadata(
+        flag=HetvabhasaFlag.PRAKARANASAMA_CIRCULAR,
+        classical_inspiration=(
+            "Nyaya Sutras 1.2.7 (Prakaranasama / Satpratipaksa: counterbalanced rival reasons)"
+        ),
+        operational_definition=(
+            "Acyclic-first cyclic warrant dependency check targeting circular reasoning chains "
+            "when grounded premises plus acyclic warrants fail to decide target."
+        ),
+        approximation_level="structural_approximation",
+    ),
+    HetvabhasaFlag.KALAATITA_MISTIMED: DiagnosticMetadata(
+        flag=HetvabhasaFlag.KALAATITA_MISTIMED,
+        classical_inspiration="Nyaya Sutras 1.2.9 (Kalatita / Badhita: mistimed or sublated reason)",
+        operational_definition=(
+            "Premise is explicitly expired (effective_until < query_epoch), explicitly revoked "
+            "(revoked=True), anachronistically future-dated (temporal_epoch > query_epoch), or "
+            "explicitly named in an active premise's supersedes_premise_ids."
+        ),
+        approximation_level="structural_approximation",
+    ),
+}
 
 
 def parse_literal(token: str) -> tuple[str, bool]:
@@ -171,6 +220,7 @@ class NyayaZ3Result:
     kb_consistent: bool
     hetvabhasa_flags: list[HetvabhasaFlag] = field(default_factory=list)
     fallacy_details: dict[HetvabhasaFlag, list[str]] = field(default_factory=dict)
+    diagnostic_metadata: list[DiagnosticMetadata] = field(default_factory=list)
     used_premise_ids: list[str] = field(default_factory=list)
     used_warrant_ids: list[str] = field(default_factory=list)
     z3_model_counterexample: dict[str, bool] | None = None
@@ -248,9 +298,10 @@ def _verify_nyaya_z3_unlocked(
 
     # ------------------------------------------------------------------
     # 2. Temporal validity check (KALAATITA_MISTIMED)
+    #    Explicit expiry, explicit revocation, future anachronism, or
+    #    explicit `supersedes_premise_ids` ONLY (NO implicit timestamp supersession).
     # ------------------------------------------------------------------
-    # Determine latest valid epoch per predicate among non-revoked, non-expired candidates
-    max_epoch_by_pred: dict[str, int] = {}
+    explicitly_superseded_ids: set[str] = set()
     for p in grounded_candidates:
         if p.scope.revoked:
             continue
@@ -260,11 +311,14 @@ def _verify_nyaya_z3_unlocked(
             and p.scope.effective_until < query_epoch
         ):
             continue
-        ep = p.scope.temporal_epoch
-        if ep is not None and (query_epoch is None or ep <= query_epoch):
-            prev = max_epoch_by_pred.get(p.predicate)
-            if prev is None or ep > prev:
-                max_epoch_by_pred[p.predicate] = ep
+        if (
+            p.scope.temporal_epoch is not None
+            and query_epoch is not None
+            and p.scope.temporal_epoch > query_epoch
+        ):
+            continue
+        explicitly_superseded_ids.update(p.supersedes_premise_ids)
+        explicitly_superseded_ids.update(p.scope.supersedes_premise_ids)
 
     active_premises: list[Premise] = []
     mistimed_premises: list[Premise] = []
@@ -290,11 +344,11 @@ def _verify_nyaya_z3_unlocked(
                 f"Premise '{p.id}' ({p.predicate}) has future temporal_epoch={ep} "
                 f"> query temporal_epoch={query_epoch}"
             )
-        elif ep is not None and p.predicate in max_epoch_by_pred and ep < max_epoch_by_pred[p.predicate]:
+        elif p.id in explicitly_superseded_ids:
             is_mistimed = True
             reason = (
-                f"Premise '{p.id}' ({p.predicate}) at temporal_epoch={ep} is "
-                f"superseded by epoch {max_epoch_by_pred[p.predicate]}"
+                f"Premise '{p.id}' ({p.predicate}) is explicitly superseded via "
+                f"supersedes_premise_ids"
             )
 
         if is_mistimed:
@@ -470,6 +524,7 @@ def _verify_nyaya_z3_unlocked(
 
     # Preserve canonical HetvabhasaFlag enum ordering for deterministic outputs
     ordered_flags = [f for f in HetvabhasaFlag if f in fallacy_details]
+    diag_meta = [DIAGNOSTIC_REGISTRY[f] for f in ordered_flags]
 
     return NyayaZ3Result(
         target_predicate=target_pred,
@@ -480,6 +535,7 @@ def _verify_nyaya_z3_unlocked(
         kb_consistent=kb_consistent,
         hetvabhasa_flags=ordered_flags,
         fallacy_details=fallacy_details,
+        diagnostic_metadata=diag_meta,
         used_premise_ids=[p.id for p in active_premises],
         used_warrant_ids=[w.id for w in active_warrants],
         z3_model_counterexample=z3_model_counterexample,

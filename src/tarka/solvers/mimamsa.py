@@ -1,14 +1,19 @@
-"""Mimamsa conflict resolution engine (Gunapradhana + Jaimini 6-tier precedence + Syadvada).
+"""Mimamsa-inspired conflict resolution engine (Gunapradhana + Jaimini 6-tier + Syadvada scoping).
 
 Implements deterministic rule conflict resolution:
-1. Gunapradhana (Specificity Override): R2 overrides R1 on R2's sub-scope whenever
+1. Fail-Closed Arbitration Eligibility: Any premise requiring textual grounding
+   (`PRATYAKSHA_DIRECT` or `SHABDA_AXIOM`) MUST carry an explicit `pratyaksha_verified is True`
+   receipt; unchecked (`None`) or failed (`False`) premises are routed to passthrough and
+   can NEVER defeat verified premises regardless of tier or specificity.
+2. Gunapradhana (Specificity Override): R2 overrides R1 on R2's sub-scope whenever
    R2.scope.conditions is a strict superset of R1.scope.conditions.
-2. Jaimini 6-Tier Precedence (Mimamsa Sutra 3.3.14): Lower integer JaiminiTier
+3. Jaimini 6-Tier Precedence (Mimamsa Sutra 3.3.14): Lower integer JaiminiTier
    overrides higher integer tier (SHRUTI_EXPLICIT=1 > ... > SAMAKHYA_TITLE_LABEL=6).
-   Supports `custom_tier_order` for Arm 4 (Placebo-Shuffled) ablation experiments.
-3. Syadvada / Catuskoti Preservation: Disjoint valid scopes or ties on both
+   Supports `custom_tier_order` for ablation experiments.
+4. Four-State (T, F) Conflict Preservation: Explicitly disjoint scopes (via
+   `exclusive_groups` or explicit `x`/`not_x` negation pairs) or ties on both
    specificity and JaiminiTier emit CONDITIONAL_CONFLICT with explicit scope
-   attributions instead of forcing false consensus.
+   attributions instead of forcing false binary consensus.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from enum import StrEnum
 from tarka.schemas.epistemic import (
     DeonticModality,
     JaiminiTier,
+    PramanaType,
     Premise,
     SyadvadaScope,
     VerdictState,
@@ -175,106 +181,47 @@ def _filter_group_by_query_scope(
     return unconditional if unconditional else group
 
 
-_MUTUALLY_EXCLUSIVE_PREFIXES: frozenset[str] = frozenset(
-    {
-        "region",
-        "env",
-        "environment",
-        "jurisdiction",
-        "cohort",
-        "age",
-        "tier",
-        "mode",
-        "tenant",
-        "country",
-        "stage",
-        "zone",
-        "cloud",
-        "os",
-        "network",
-        "locale",
-    }
-)
+def is_eligible_for_arbitration(premise: Premise) -> bool:
+    """Fail-closed eligibility check for normative conflict arbitration.
 
-_MUTUALLY_EXCLUSIVE_GROUPS: tuple[frozenset[str], ...] = (
-    frozenset({"adult", "pediatric", "adult_cohort", "pediatric_cohort", "minor", "child"}),
-    frozenset({"prod", "production", "dev", "development", "staging", "sandbox", "test"}),
-    frozenset(
-        {
-            "eu",
-            "us",
-            "uk",
-            "apac",
-            "eu_gdpr",
-            "us_sec",
-            "eu_gdpr_subject",
-            "us_sec_regulated",
-            "eu_resident",
-            "us_resident",
-        }
-    ),
-    frozenset({"internal", "external"}),
-    frozenset({"public", "private"}),
-    frozenset({"online", "offline"}),
-    frozenset({"read_only", "write_only"}),
-    frozenset({"enabled", "disabled"}),
-)
+    Any premise requiring source-span grounding (`PRATYAKSHA_DIRECT` or `SHABDA_AXIOM`)
+    MUST have `pratyaksha_verified is True`. Unchecked (`None`) or failed (`False`)
+    premises are routed to `unverified_passthrough` and can never override a verified rule.
+    """
+    if premise.pramana in {PramanaType.PRATYAKSHA_DIRECT, PramanaType.SHABDA_AXIOM}:
+        return premise.pratyaksha_verified is True
+    return premise.pratyaksha_verified is not False
 
 
-def _split_axis_value(cond: str) -> tuple[str, str] | None:
-    """Parse structured categorical tags like 'region_eu', 'env:prod', or 'tier=gold'."""
-    norm = cond.strip().lower()
-    for sep in ("=", ":"):
-        if sep in norm:
-            axis, val = norm.split(sep, 1)
-            if axis and val:
-                return axis.strip(), val.strip()
-    if "_" in norm:
-        prefix, rest = norm.split("_", 1)
-        if prefix in _MUTUALLY_EXCLUSIVE_PREFIXES and rest:
-            return prefix, rest
-    return None
-
-
-def _conditions_mutually_exclusive(a: str, b: str) -> bool:
-    """Return True if two condition tags cannot simultaneously hold."""
-    na, nb = a.strip().lower(), b.strip().lower()
-    if na == nb:
-        return False
-    # Direct negation pair: not_<x> vs <x>
-    if na == f"not_{nb}" or nb == f"not_{na}":
-        return True
-    # Structured key/axis partition: same categorical axis with distinct values
-    pa, pb = _split_axis_value(na), _split_axis_value(nb)
-    if pa is not None and pb is not None and pa[0] == pb[0] and pa[1] != pb[1]:
-        return True
-    # Known mutually exclusive categorical groups (distinct values within same partition)
-    for grp in _MUTUALLY_EXCLUSIVE_GROUPS:
-        if na in grp and nb in grp:
-            # Treat synonymous prod/production or dev/development as same value, not exclusive
-            return {na, nb} not in ({"prod", "production"}, {"dev", "development"})
+def _has_explicit_negation_pair(c1: frozenset[str], c2: frozenset[str]) -> bool:
+    """Return True iff `c1` and `c2` contain an explicit `x` vs `not_x` negation pair."""
+    low1 = {c.strip().lower() for c in c1 if c.strip()}
+    low2 = {c.strip().lower() for c in c2 if c.strip()}
+    for a in low1:
+        if f"not_{a}" in low2:
+            return True
+        if a.startswith("not_") and a[4:] in low2:
+            return True
     return False
 
 
 def _scopes_are_disjoint(s1: SyadvadaScope, s2: SyadvadaScope) -> bool:
-    """Return True ONLY when two scopes are provably disjoint.
+    """Return True ONLY when two scopes have an explicit exclusivity conflict.
 
-    Two scopes are disjoint if:
-      1. They declare explicitly contrasting non-'general' domains; OR
-      2. Their condition sets contain at least one mutually exclusive pair
-         (e.g., `region_eu` vs `region_us`, `env_prod` vs `env_dev`, `adult_cohort` vs
-         `pediatric_cohort`, or `not_x` vs `x`).
+    Two scopes are treated as provably disjoint ONLY when:
+      1. Both declare the same key in `exclusive_groups` with different values
+         (e.g., `{"region": "eu"}` vs `{"region": "us"}`); OR
+      2. Their `conditions` contain an explicit negation pair (`x` vs `not_x`).
 
-    Orthogonal incomparable condition sets (e.g., `{"region_eu", "production"}` vs
-    `{"region_eu", "high_risk"}`) CAN simultaneously overlap and therefore return False,
-    allowing downstream tier arbitration or `EQUAL_TIER_TIE` handling.
+    Different domain strings or incomparable condition sets WITHOUT an explicit
+    exclusivity conflict are treated as potentially overlapping (returns False),
+    avoiding unsound assumptions of mathematical disjointness.
     """
-    if s1.domain != "general" and s2.domain != "general" and s1.domain != s2.domain:
-        return True
-    c1, c2 = s1.conditions, s2.conditions
-    if not c1 or not c2:
-        return False
-    return any(_conditions_mutually_exclusive(a, b) for a in c1 for b in c2)
+    for group_key, val1 in s1.exclusive_groups.items():
+        val2 = s2.exclusive_groups.get(group_key)
+        if val2 is not None and val1.strip().lower() != val2.strip().lower():
+            return True
+    return _has_explicit_negation_pair(s1.conditions, s2.conditions)
 
 
 @dataclass(frozen=True)
@@ -290,7 +237,7 @@ class OverrideRecord:
 
 @dataclass(frozen=True)
 class ScopeAttribution:
-    """Explicit perspective attribution preserved under Syadvada / Catuskoti."""
+    """Explicit perspective attribution preserved under Syadvada-inspired scoping."""
 
     premise_id: str
     predicate: str
@@ -376,19 +323,19 @@ def resolve_mimamsa_conflicts(
             (strict superset), `r2` overrides `r1` on that sub-scope without contradiction.
          c) **Jaimini 6-Tier Precedence**: Otherwise, compare `tier_rank[r1.jaimini_tier]` vs
             `tier_rank[r2.jaimini_tier]`. Lower rank overrides higher rank.
-         d) **Syadvada / Catuskoti Tie**: If opposing surviving premises tie on both
+         d) **Equal-Tier Tie**: If opposing surviving premises tie on both
             specificity and `JaiminiTier`, preserve them as `CONDITIONAL_CONFLICT` with
             explicit scope attributions.
     """
     rank_map = _build_tier_rank_map(custom_tier_order)
     tier_order_used = sorted(CANONICAL_JAIMINI_ORDER, key=lambda t: rank_map[t])
 
-    # Preserve unverified premises separately so they cannot defeat grounded rules,
-    # while remaining visible to downstream Pratyaksha/Nyaya checks.
+    # Fail-closed: unverified or unchecked source-grounded premises cannot participate
+    # in conflict arbitration or defeat verified rules.
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if p.pratyaksha_verified is False:
+        if not is_eligible_for_arbitration(p):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)
@@ -578,7 +525,7 @@ def resolve_western_canons(
     unverified_passthrough: list[Premise] = []
     grouped_candidates: dict[str, list[Premise]] = {}
     for p in premises:
-        if p.pratyaksha_verified is False:
+        if not is_eligible_for_arbitration(p):
             unverified_passthrough.append(p)
             continue
         grouped_candidates.setdefault(p.predicate, []).append(p)

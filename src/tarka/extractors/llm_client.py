@@ -502,9 +502,13 @@ class MockLLMClient(LLMClient):
                 polarity=p.polarity,
                 pramana=p.pramana,
                 conditions=sorted(p.scope.conditions),
+                exclusive_groups=dict(p.scope.exclusive_groups),
                 temporal_epoch=p.scope.temporal_epoch,
                 effective_until=p.scope.effective_until,
                 revoked=p.scope.revoked,
+                supersedes_premise_ids=list(
+                    p.supersedes_premise_ids or p.scope.supersedes_premise_ids
+                ),
                 source_id=p.source_id,
                 verbatim_quote=p.verbatim_quote,
             )

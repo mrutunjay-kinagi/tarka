@@ -164,6 +164,10 @@ def test_verify_claim_rejects_fabricated_quote_with_sadhyasama() -> None:
     assert receipt.verdict == VerdictState.INSUFFICIENT_ABSTAIN
     assert receipt.action_allowed is False
     assert HetvabhasaFlag.SADHYASAMA_UNPROVED in receipt.hetvabhasa_flags
+    assert any(
+        m.flag == HetvabhasaFlag.SADHYASAMA_UNPROVED and m.classical_inspiration
+        for m in receipt.diagnostic_metadata
+    )
     assert receipt.failed_quote_ids == ["p_fake"]
 
 
@@ -254,7 +258,7 @@ def test_arbitrate_instructions_gunapradhana_override_with_non_normative_query()
 
 
 # ---------------------------------------------------------------------------
-# Pillar 3: Jaina Syadvada / Catuskoti Perspective Preservation
+# Pillar 3: Syadvada-Inspired Contextual Scope & Four-State Perspective Preservation
 # ---------------------------------------------------------------------------
 
 
@@ -282,7 +286,11 @@ def test_evaluate_perspectives_preserves_conditional_conflict() -> None:
                 polarity=False,
                 pramana=PramanaType.PRATYAKSHA_DIRECT,
                 jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
-                scope=SyadvadaScope(domain="compliance", conditions=frozenset({"eu_gdpr_subject"})),
+                scope=SyadvadaScope(
+                    domain="compliance",
+                    conditions=frozenset({"eu_gdpr_subject"}),
+                    exclusive_groups={"jurisdiction": "eu"},
+                ),
                 verbatim_quote="EU GDPR forbids retaining raw personal logs for 7 years.",
                 source_id="eu_policy",
             ),
@@ -293,7 +301,9 @@ def test_evaluate_perspectives_preserves_conditional_conflict() -> None:
                 pramana=PramanaType.PRATYAKSHA_DIRECT,
                 jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
                 scope=SyadvadaScope(
-                    domain="compliance", conditions=frozenset({"us_sec_regulated"})
+                    domain="compliance",
+                    conditions=frozenset({"us_sec_regulated"}),
+                    exclusive_groups={"jurisdiction": "us"},
                 ),
                 verbatim_quote="US SEC mandates retaining raw broker logs for 7 years.",
                 source_id="us_policy",

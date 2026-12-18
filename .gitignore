@@ -27,3 +27,5 @@ results/*
 !results/heldout_conflicts_30_v2.json
 !results/heldout_scifact_30.json
 !results/heldout_panini_20.json
+!results/paper_metrics_v3.json
+!results/bootstrap_1000_v3.json

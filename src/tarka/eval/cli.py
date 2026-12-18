@@ -174,6 +174,7 @@ def test_symbolic() -> None:
         jaimini_tier=JaiminiTier.SAMAKHYA_TITLE_LABEL,
         scope=SyadvadaScope(domain="policy"),
         source_id="hdr",
+        pratyaksha_verified=True,
     )
     r_body = Premise(
         id="body",
@@ -183,6 +184,7 @@ def test_symbolic() -> None:
         jaimini_tier=JaiminiTier.SHRUTI_EXPLICIT,
         scope=SyadvadaScope(domain="policy"),
         source_id="body",
+        pratyaksha_verified=True,
     )
     m_canon = resolve_mimamsa_conflicts([r_hdr, r_body])
     m_rev = resolve_mimamsa_conflicts([r_hdr, r_body], custom_tier_order=list(reversed(CANONICAL_JAIMINI_ORDER)))
