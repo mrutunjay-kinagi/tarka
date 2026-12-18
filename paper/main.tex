@@ -8,6 +8,8 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{float}
+\usepackage{placeins}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -46,6 +48,8 @@
 
 \sloppy
 \emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
 
 \begin{document}
 \maketitle
@@ -478,7 +482,17 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 }
 \end{table}
 
-\begin{table}[!htbp]
+\paragraph{Balanced Empirical Findings.}
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Pooled Differences vs.\ CoT Do Not Exclude Zero:} Across all 150 items ($k=120$ clusters), \texttt{arm5\_tarka} edges \texttt{arm1\_cot} by $+0.047$ ($[-0.035, +0.127]$) Accuracy and $+0.078$ ($[-0.040, +0.212]$) Macro-F1; neither interval excludes zero. Against \texttt{arm2\_generic\_graph}, \texttt{arm5\_tarka} achieves $+0.112$ ($[+0.005, +0.222]$) Macro-F1 (excluding zero) and $+0.087$ ($[-0.007, +0.181]$) Accuracy. By internal fail-closed design invariant, \texttt{arm5\_tarka} enforces \textbf{0.000} Unverified Span Rate across all 150 items, while delivering lowest ECE (\textbf{0.147}), lowest Binary Conf Brier (\textbf{0.163}), lowest pooled $|\text{Gap}|$ (\textbf{0.014}), and highest P@0.95 (\textbf{0.904} at 69\% coverage). All paper numbers and 1,000-resample cluster CIs are deterministically reproducible via \texttt{scripts/recompute\_\allowbreak paper\_\allowbreak results.py}.
+  \item \textbf{SMT Validation on \texttt{sat} ($n=30$):} All three SMT-enabled arms (\texttt{arm3}, \texttt{arm4}, \texttt{arm5}) tie at \textbf{30/30} (\textbf{1.000} Macro-F1), outperforming \texttt{arm1\_cot} ($+0.327$, $[+0.202, +0.476]$) and \texttt{arm2\_generic\_graph} ($+0.407$, $[+0.120, +0.532]$). This validates structured symbol-table extraction plus Z3 SMT generally rather than an IKS-specific advantage over Western canons.
+  \item \textbf{Policy Conflicts and Exact Input-Level Ordering Ablation (\texttt{conflicts} v3, $n=30$, \texttt{v0.3.1}):} Evaluated fresh with benchmark-free domain-general prompts and persisted \texttt{canonical\_\allowbreak extraction} objects, \texttt{arm1\_cot} led overall accuracy (0.800 vs.\ 0.700; $-0.100$, $[-0.300, +0.100]$) and matched 12/12 on tier items, whereas \texttt{arm5\_tarka} led Macro-F1 over CoT (0.643 vs.\ 0.637), achieved 3/3 on \texttt{SYAD} (vs.\ 0/3 CoT), and beat \texttt{arm4\_placebo\_shuffled} by $+0.333$ ($[+0.100, +0.533]$) Accuracy and $+0.233$ ($[+0.003, +0.461]$) Macro-F1. Removing benchmark-specific prompt hints reduced \texttt{arm5\_tarka}'s \texttt{GUNA} accuracy to 1/6 (due to Stage-1 condition-tag under-extraction on \texttt{flash-lite}), highlighting extraction fidelity as the primary bottleneck. In the 30/30 exact input-level ablation (Table~\ref{tab:ablation}), canonical 6-tier ordering and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) achieve \emph{identical} results (0.700 Acc, 11/12 tier items, 0.762 ConfF1), whereas 20 random permutations average $0.548 \pm 0.151$, flat ordering drops to 0.367, and naive source-document ranking (\texttt{SYSTEM\_\allowbreak POLICY > WORKFLOW\_\allowbreak CONTEXT > TOOL\_\allowbreak SCHEMA\_\allowbreak DOC}) collapses to 0.100 Acc (0.000 ConfF1). Table~\ref{tab:ablation} thus demonstrates deterministic enforcement of the specified textual-precedence policy on synthetic conflict archetypes rather than external natural-language superiority.
+  \item \textbf{Two-Phase Rewrite Conformance (\texttt{Panini-StateBench}, $n=20, k=10$ pairs):} \texttt{arm5\_tarka} reaches \textbf{0.900} accuracy, \textbf{1.000} P@0.95 (90\% coverage), \textbf{0.050} ECE, and \textbf{0.000} internal Unverified Span Rate, outperforming \texttt{arm2\_generic\_graph} by $+0.400$ ($[+0.100, +0.700]$) Accuracy and $+0.254$ ($[+0.076, +0.753]$) Macro-F1.
+\end{enumerate}
+
+\FloatBarrier
+
+\begin{table}[H]
 \centering
 \caption{Per-category accuracy breakdown on hardened \texttt{conflicts} v3 ($n=30$, evaluated on \texttt{v0.3.1} with domain-general prompts). Notably, \texttt{arm1\_cot} matched 12/12 on Jaimini-tier items and led overall accuracy (0.800 vs.\ 0.700), while \texttt{arm5\_tarka} achieved 11/12 on tier items, 5/6 on \texttt{EQ\_TIE}, and 3/3 on \texttt{SYAD}, with prompt-cleanup condition-alignment misses concentrated in \texttt{GUNA} (1/6).}
 \label{tab:conflicts_cat}
@@ -497,7 +511,7 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 }
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
 \caption{Zero-cost offline ordering ablation loaded directly from persisted Stage-1 \texttt{canonical\_\allowbreak extraction} objects in \texttt{heldout\_\allowbreak conflicts\_\allowbreak 30\_\allowbreak v3.json} ($n=30$, 30/30 exact input-level replay fidelity vs.\ live \texttt{arm5\_tarka}). Demonstrates deterministic enforcement of the specified precedence policy on synthetic conflict archetypes rather than external natural-language superiority.}
 \label{tab:ablation}
@@ -515,14 +529,6 @@ Table~\ref{tab:pooled} reports pooled 5-arm performance ($n=130$, $k=110$ cluste
 \end{tabular}%
 }
 \end{table}
-
-\paragraph{Balanced Empirical Findings.}
-\begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Pooled Differences vs.\ CoT Do Not Exclude Zero:} Across all 150 items ($k=120$ clusters), \texttt{arm5\_tarka} edges \texttt{arm1\_cot} by $+0.047$ ($[-0.035, +0.127]$) Accuracy and $+0.078$ ($[-0.040, +0.212]$) Macro-F1; neither interval excludes zero. Against \texttt{arm2\_generic\_graph}, \texttt{arm5\_tarka} achieves $+0.112$ ($[+0.005, +0.222]$) Macro-F1 (excluding zero) and $+0.087$ ($[-0.007, +0.181]$) Accuracy. By internal fail-closed design invariant, \texttt{arm5\_tarka} enforces \textbf{0.000} Unverified Span Rate across all 150 items, while delivering lowest ECE (\textbf{0.147}), lowest Binary Conf Brier (\textbf{0.163}), lowest pooled $|\text{Gap}|$ (\textbf{0.014}), and highest P@0.95 (\textbf{0.904} at 69\% coverage). All paper numbers and 1,000-resample cluster CIs are deterministically reproducible via \texttt{scripts/recompute\_\allowbreak paper\_\allowbreak results.py}.
-  \item \textbf{SMT Validation on \texttt{sat} ($n=30$):} All three SMT-enabled arms (\texttt{arm3}, \texttt{arm4}, \texttt{arm5}) tie at \textbf{30/30} (\textbf{1.000} Macro-F1), outperforming \texttt{arm1\_cot} ($+0.327$, $[+0.202, +0.476]$) and \texttt{arm2\_generic\_graph} ($+0.407$, $[+0.120, +0.532]$). This validates structured symbol-table extraction plus Z3 SMT generally rather than an IKS-specific advantage over Western canons.
-  \item \textbf{Policy Conflicts and Exact Input-Level Ordering Ablation (\texttt{conflicts} v3, $n=30$, \texttt{v0.3.1}):} Evaluated fresh with benchmark-free domain-general prompts and persisted \texttt{canonical\_\allowbreak extraction} objects, \texttt{arm1\_cot} led overall accuracy (0.800 vs.\ 0.700; $-0.100 [-0.300, +0.100]$) and matched 12/12 on tier items, whereas \texttt{arm5\_tarka} led Macro-F1 over CoT (0.643 vs.\ 0.637), achieved 3/3 on \texttt{SYAD} (vs.\ 0/3 CoT), and beat the \texttt{arm4\_placebo\_shuffled} control by $+0.333 [+0.100, +0.533]$ Accuracy and $+0.233 [+0.003, +0.461]$ Macro-F1. Removing benchmark-specific prompt hints reduced \texttt{arm5\_tarka}'s \texttt{GUNA} accuracy to 1/6 (due to Stage-1 condition-tag under-extraction on \texttt{flash-lite}), highlighting extraction fidelity as the primary bottleneck. In the 30/30 exact input-level ablation (Table~\ref{tab:ablation}), canonical 6-tier ordering and a fair 4-tier Western textual canon (\texttt{explicit > implied > contextual > heading}) achieve \emph{identical} results (0.700 Acc, 11/12 tier items, 0.762 ConfF1), whereas 20 random permutations average $0.548 \pm 0.151$, flat ordering drops to 0.367, and naive source-document ranking (\texttt{SYSTEM\_\allowbreak POLICY > WORKFLOW\_\allowbreak CONTEXT > TOOL\_\allowbreak SCHEMA\_\allowbreak DOC}) collapses to 0.100 Acc (0.000 ConfF1). Table~\ref{tab:ablation} thus demonstrates deterministic enforcement of the specified textual-precedence policy on synthetic conflict archetypes rather than external natural-language superiority.
-  \item \textbf{Two-Phase Rewrite Conformance (\texttt{Panini-StateBench}, $n=20, k=10$ pairs):} \texttt{arm5\_tarka} reaches \textbf{0.900} accuracy, \textbf{1.000} P@0.95 (90\% coverage), \textbf{0.050} ECE, and \textbf{0.000} internal Unverified Span Rate, outperforming \texttt{arm2\_generic\_graph} ($+0.400 [+0.100, +0.700]$ Acc; $+0.254 [+0.076, +0.753]$ Macro-F1).
-\end{enumerate}
 
 % ============================================================================
 \section{Limitations and Future Work}
